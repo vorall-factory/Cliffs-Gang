@@ -95,7 +95,8 @@ def _ask(prompt: str, model: str, temperature: float = 1.0) -> dict:
 def assign_voice(bible: dict, ch: dict) -> None:
     """Every character gets a voice nobody else has (narrator included)."""
     used = {c.get("voice") for c in bible.get("characters", []) if c is not ch} | {NARRATOR_VOICE}
-    female = puppet.BODY.get(ch.get("spec", {}).get("build", "slim"), {}).get("female", True)
+    g = str(ch.get("gender", "")).lower()
+    female = g.startswith("f") or g.startswith("w") if g else puppet.BODY.get(ch.get("spec", {}).get("build", "slim"), {}).get("female", True)
     pool = FEMALE_VOICES if female else MALE_VOICES
     if ch.get("voice") and ch["voice"] not in used:
         return
@@ -167,7 +168,7 @@ Create the SHOW BIBLE for "Nurse Marie Pierre". Return JSON:
             "personality": "...", "flaws": "...", "wants": "...", "catchphrases": ["2-3 short lines, can include a Kreyòl word"]}},
  "characters": [ 6 to 8 main cast members besides Marie: coworkers (charge nurse, rival nurse, best friend at work, a doctor or two,
                  a manager) and 1-2 from her personal life. Each:
-   {{"id": "snake_case", "name": "...", "role": "...", "personality": "...", "wants": "...", "secret": "...",
+   {{"id": "snake_case", "name": "...", "gender": "female|male", "age": number, "role": "...", "personality": "...", "wants": "...", "secret": "...",
      "relationship_to_marie": "...", "why": "what storylines this character drives",
      "spec": {{"build": ..., "skin": "#hex", "hair": ..., "hair_color": "#hex", "outfit": ..., "top": "#hex", "bottom": "#hex",
               "shoes": "#hex", "extras": [...]}} }} ],
@@ -265,7 +266,7 @@ Structure:
 Return JSON:
 {{"title": "...", "logline": "1 sentence", "lesson": "...", "cliffhanger": "...", "next_time": "1 teasing sentence",
  "recap": ["narrator lines"], "intro": ["narrator lines"],
- "new_characters": [ only if this episode truly needs someone new: full character objects like the cast (id, name, role, personality,
+ "new_characters": [ only if this episode truly needs someone new: full character objects like the cast (id, name, gender, age, role, personality,
                      wants, secret, relationship_to_marie, why, spec) ],
  "new_sets": [ only if truly needed: {{"id","name","why","ambience","spec"}} ],
  "scenes": [{{"set": "set id", "time": "day|evening|night", "card": "optional on-screen card like '2 HOURS LATER' or ''",

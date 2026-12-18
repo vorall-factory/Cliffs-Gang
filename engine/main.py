@@ -1,0 +1,222 @@
+"""Nurse Marie Pierre engine: one run = the next episode written, voiced, animated and scheduled.
+
+python -m engine.main                      # normal run: makes the episode for the next open slot
+python -m engine.main --dry-run --seconds 90   # test: render the first 90 s, no upload (files in out/)
+python -m engine.main --publish-now        # schedule this episode ~20 min after upload instead of the next slot
+python -m engine.main --check              # check every login
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import shutil
+import tempfile
+import traceback
+from zoneinfo import ZoneInfo
+
+import yaml
+
+from . import episode, google_io, story
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+YT_SECRET = "YT_REFRESH_TOKEN"
+
+
+def load_cfg() -> dict:
+    return yaml.safe_load(open(os.path.join(ROOT, "config.yaml")))
+
+
+def next_slot(cfg: dict, taken: set[str], now: dt.datetime) -> dt.datetime:
+    s = cfg["schedule"]
+    tz = ZoneInfo(s["timezone"])
+    hh, mm = map(int, s["publish_time"].split(":"))
+    earliest = now.astimezone(tz) + dt.timedelta(hours=s.get("min_review_hours", 0.5)) + dt.timedelta(minutes=75)
+    day = earliest.date()
+    for _ in range(21):
+        if DAYS[day.weekday()] in s["days"]:
+            t = dt.datetime(day.year, day.month, day.day, hh, mm, tzinfo=tz)
+            if t >= earliest and t.date().isoformat() not in taken:
+                return t
+        day += dt.timedelta(days=1)
+    raise RuntimeError("no publish slot found")
+
+
+def description(script: dict, cfg: dict) -> str:
+    yt = script.get("youtube", {})
+    parts = [yt.get("description", script.get("logline", "")).strip(),
+             f"📍 {cfg['show']['hospital']} · {cfg['show']['city']}",
+             f"💡 Tonight's lesson: {script.get('lesson', '')}" if script.get("lesson") else "",
+             "🎬 New episodes every Monday to Friday at 7 PM (New York time). Subscribe so you never miss what happens next.",
+             "This is a fictional animated drama. All characters, the hospital and events are fictional; nothing here is medical advice.",
+             " ".join((yt.get("hashtags") or ["#NurseMariePierre"])[:3])]
+    return "\n\n".join(p for p in parts if p)[:4900]
+
+
+def yt_tags(raw: list) -> list[str]:
+    out, total = [], 0
+    for t in list(raw) + ["Nurse Marie Pierre", "hospital drama", "animated series", "nurse story"]:
+        t = str(t).replace("<", "").replace(">", "").replace("#", "").strip()
+        if t and t.lower() not in {x.lower() for x in out} and total + len(t) + 3 <= 480:
+            out.append(t)
+            total += len(t) + 3
+    return out
+
+
+def run(args) -> int:
+    cfg = load_cfg()
+    model = cfg.get("gemini_model", "gemini-flash-latest")
+    now = dt.datetime.now(dt.timezone.utc)
+    drive = google_io.Drive() if os.environ.get("DRIVE_REFRESH_TOKEN") else None
+    folder = drive.ensure_folder(cfg["drive_folder"], "root") if drive else None
+
+    if args.check:
+        ok = True
+        try:
+            name = google_io.YouTube(YT_SECRET).channel()["snippet"]["title"]
+            print(f"[check] YouTube channel: {name}")
+        except Exception as e:
+            ok = False
+            print(f"[check] YouTube FAILED: {e}")
+        print(f"[check] Drive folder: {'OK' if folder else 'MISSING (DRIVE_REFRESH_TOKEN)'}")
+        print(f"[check] Gemini key: {'present' if os.environ.get('GEMINI_API_KEY') else 'MISSING'}")
+        return 0 if ok and folder else 1
+
+    local = os.path.join(ROOT, "out")
+    os.makedirs(local, exist_ok=True)
+    read = (lambda n, d: drive.read_json(folder, n, d)) if drive else (
+        lambda n, d: json.load(open(os.path.join(local, n))) if os.path.exists(os.path.join(local, n)) else d)
+    write = (lambda n, o: drive.write_json(folder, n, o)) if drive else (
+        lambda n, o: json.dump(o, open(os.path.join(local, n), "w"), indent=1))
+    # state (episode log) only changes on real runs; the bible and drafts are always saved,
+    # so the pilot you approve in a test run is exactly the one that airs
+    write_state = (lambda o: None) if args.dry_run else (lambda o: write("state.json", o))
+
+    state = read("state.json", {"history": []})
+    bible = read("bible.json", None)
+    if not bible:
+        print("[story] writing the show bible...")
+        bible = story.create_bible(model, cfg["show"])
+        write("bible.json", bible)
+    n = len(bible.get("episodes", [])) + 1
+    season = bible.get("season") or {}
+    if not any(e.get("n") == n for e in season.get("episodes", [])):
+        print("[story] planning the next block of episodes...")
+        bible["season"] = story.plan_season(bible, model, 20)
+        write("bible.json", bible)
+
+    taken = {h["slot_day"] for h in state["history"]}
+    if args.publish_now:
+        slot = now + dt.timedelta(minutes=20)
+    else:
+        slot = next_slot(cfg, taken, now)
+    tz = ZoneInfo(cfg["schedule"]["timezone"])
+    weekday = DAYS[slot.astimezone(tz).weekday()]
+    print(f"[engine] episode {n} for {slot.astimezone(tz):%a %b %d %I:%M %p}")
+
+    if not args.publish_now and not args.dry_run and slot - now > dt.timedelta(hours=30):
+        print(f"[engine] next slot is {slot.astimezone(tz):%a %b %d} - too early to make it, nothing to do")
+        return 0
+    script = None if args.rewrite else read(f"draft_ep_{n}.json", None)
+    if script:
+        print(f"[story] using the saved draft of episode {n}: \"{script['title']}\"")
+    else:
+        script = story.write_episode(bible, n, cfg["schedule"]["minutes"], model, weekday)
+        write(f"draft_ep_{n}.json", script)
+        write("bible.json", bible)             # new characters/sets the episode introduced
+    work = tempfile.mkdtemp(prefix="ep_")
+    try:
+        prev_set = None
+        if state["history"]:
+            prev_set = state["history"][-1].get("last_set")
+        ep = episode.Episode(script, bible, cfg.get("fps", 24)).build(prev_set)
+        wav, mp4, jpg = (os.path.join(work, x) for x in ("ep.wav", "ep.mp4", "thumb.jpg"))
+        ep.write_audio(wav)
+        ep.render(mp4, wav, seconds=args.seconds)
+        episode.thumbnail(script, bible, jpg)
+        if args.dry_run:
+            for src, name in ((mp4, f"episode_{n}.mp4"), (jpg, f"thumbnail_{n}.jpg")):
+                shutil.copy(src, os.path.join(local, name))
+            json.dump(script, open(os.path.join(local, f"script_{n}.json"), "w"), indent=1, ensure_ascii=False)
+            json.dump(bible, open(os.path.join(local, "bible.json"), "w"), indent=1, ensure_ascii=False)
+            print(f"[engine] dry run done: out/episode_{n}.mp4 ({ep.total / 60:.1f} min)")
+            return 0
+
+        yt = google_io.YouTube(YT_SECRET)
+        title = (script.get("youtube", {}).get("title") or f"{script['title']} | Nurse Marie Pierre Ep. {n}")[:100]
+        meta = {"title": title, "description": description(script, cfg), "tags": yt_tags(script.get("youtube", {}).get("tags", []))}
+        pub = slot.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        vid = yt.upload(mp4, meta, pub, category_id="24")          # 24 = Entertainment
+        entry = {"n": n, "slot_day": slot.astimezone(tz).date().isoformat(), "video_id": vid, "title": title,
+                 "publish_at": slot.isoformat(), "made": now.isoformat(), "last_set": script["scenes"][-1]["set"]}
+        state["history"].append(entry)
+        story.update_bible(bible, script, model)
+        write_state(state)
+        write("bible.json", bible)
+        report = [f"<p>✅ <b>Ep. {n}: {title}</b> scheduled for {slot.astimezone(tz):%A %b %d, %I:%M %p} — "
+                  f"<a href='https://studio.youtube.com/video/{vid}/edit'>review in Studio</a></p>",
+                  f"<p>Lesson: {script.get('lesson', '')}<br>Cliffhanger: {script.get('cliffhanger', '')}</p>"]
+        try:
+            yt.set_thumbnail(vid, jpg)
+        except Exception as e:
+            report.append(f"<p>⚠️ Thumbnail not set ({e}). Phone-verify the channel in YouTube Studio to allow custom thumbnails.</p>")
+        try:
+            pl = state.get("playlist") or yt.ensure_playlist("Nurse Marie Pierre — All Episodes",
+                                                             "Every episode of Nurse Marie Pierre, in order.")
+            state["playlist"] = pl
+            yt.add_to_playlist(vid, pl)
+            write_state(state)
+        except Exception as e:
+            report.append(f"<p>⚠️ Playlist step skipped ({e}).</p>")
+        try:
+            sm = os.path.join(work, "short.mp4")
+            episode.short(mp4, episode.cliffhanger_time(ep), 52, script["title"], sm)
+            spub = (slot + dt.timedelta(hours=cfg["schedule"].get("short_delay_hours", 2))).astimezone(dt.timezone.utc)
+            smeta = {"title": f"{script['title']} 😳 Nurse Marie Pierre #shorts"[:100],
+                     "description": f"▶️ Watch the FULL episode: https://youtu.be/{vid}\n\n#shorts #NurseMariePierre #hospitaldrama",
+                     "tags": meta["tags"]}
+            sid = yt.upload(sm, smeta, spub.strftime("%Y-%m-%dT%H:%M:%SZ"), category_id="24", notify=False)
+            state["history"][-1]["short_id"] = sid
+            write_state(state)
+            report.append(f"<p>📱 Short scheduled for {spub.astimezone(tz):%a %I:%M %p}.</p>")
+        except Exception as e:
+            report.append(f"<p>⚠️ Short not posted ({e}).</p>")
+        try:
+            google_io.send_email(cfg["alert_email"], f"Nurse Marie Pierre: Ep. {n} scheduled", "".join(report))
+        except Exception as e:
+            print("[engine] email failed:", e)
+        print(f"[engine] uploaded {vid}, public at {slot.astimezone(tz):%a %b %d %I:%M %p}")
+        return 0
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--publish-now", action="store_true")
+    p.add_argument("--check", action="store_true")
+    p.add_argument("--seconds", type=float)
+    p.add_argument("--rewrite", action="store_true", help="ignore the saved draft and write the episode again")
+    args = p.parse_args()
+    try:
+        raise SystemExit(run(args))
+    except SystemExit:
+        raise
+    except Exception as e:
+        err = traceback.format_exc()
+        print(err)
+        try:
+            cfg = load_cfg()
+            if os.environ.get("DRIVE_REFRESH_TOKEN") and not args.dry_run:
+                google_io.send_email(cfg["alert_email"], "Nurse Marie Pierre: today's run FAILED",
+                                     f"<p>No episode was scheduled.</p><pre>{err[-3000:]}</pre>")
+        except Exception:
+            pass
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

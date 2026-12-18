@@ -615,7 +615,7 @@ def _key(spec):
     return tuple(sorted((k, tuple(v) if isinstance(v, list) else v) for k, v in spec.items()))
 
 
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=300)
 def _render_cached(key, pose, expr, mouth, blink, look, height):
     spec = {k: (list(v) if isinstance(v, tuple) else v) for k, v in key}
     s = height / 1000.0
