@@ -9,7 +9,7 @@ show:
 
 schedule:
   timezone: "America/New_York"
-  days: ["Mon", "Tue", "Wed", "Thu", "Fri"]
+  days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
   publish_time: "19:00"
   minutes: 15                     # target episode length
   short_delay_hours: 2            # vertical Short goes up this long after the episode

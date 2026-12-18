@@ -254,7 +254,7 @@ CAST: {_cast_text(bible)}
 OPEN THREADS: {_j(bible.get('threads', []))}
 STORY SO FAR: {_story_so_far(bible)}
 
-Plan the next {n_eps} episodes (episodes {start}-{start + n_eps - 1}; 5 a week, Mon-Fri; every 5th is a Friday with a bigger cliffhanger).
+Plan the next {n_eps} episodes (episodes {start}-{start + n_eps - 1}; one a day, every day; Sunday episodes end the week with a bigger cliffhanger).
 {"Episode 1 is the PILOT: the narrator introduces Marie (her hometown in Haiti, her backstory, why nursing, how she got to this hospital), introduces the main cast, tells viewers what to expect from the show (work drama, hospital politics, rivalries, friendships, romance, life lessons), then launches the first storyline and ends on a hook." if start == 1 else ""}
 Build 2-3 big arcs across the block with twists planted early and paid off later. Every episode: A-plot (work) + B-plot (personal), a lesson.
 Return JSON: {{"arc": "3-4 sentences", "episodes": [{{"n": number, "title": "short catchy title", "a_plot": "...", "b_plot": "...",
@@ -294,7 +294,7 @@ Structure:
 3. A cold-open HOOK scene picking up exactly where the last episode ended.
 4. 10-13 scenes total, cutting between the A-plot (work) and B-plot (personal), each in one set with 2-3 characters.
 5. LESSON: narrator (or Marie) states tonight's lesson.
-6. CLIFFHANGER{" (Friday: make it big)" if weekday == "Fri" else ""}, then 'Next time on Nurse Marie Pierre...' tease.
+6. CLIFFHANGER{" (Sunday, end of the week: make it big)" if weekday == "Sun" else ""}, then 'Next time on Nurse Marie Pierre...' tease.
 
 Return JSON:
 {{"title": "...", "logline": "1 sentence", "lesson": "...", "cliffhanger": "...", "next_time": "1 teasing sentence",

@@ -2,8 +2,8 @@ name: Nurse Marie Pierre episode
 
 on:
   schedule:
-    - cron: "17 15 * * 1-5"   # 10:17 AM New York (winter): today's 7 PM episode
-    - cron: "41 17 * * 1-5"   # 12:41 PM: retry if the first run failed (does nothing if already made)
+    - cron: "17 15 * * *"     # 10:17 AM New York (winter): today's 7 PM episode, every day
+    - cron: "41 17 * * *"     # 12:41 PM: retry if the first run failed (does nothing if already made)
   workflow_dispatch:
     inputs:
       mode:
