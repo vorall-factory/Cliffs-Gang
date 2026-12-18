@@ -170,7 +170,8 @@ def run(args) -> int:
         vid = yt.upload(mp4, meta, pub, category_id="24")          # 24 = Entertainment
         entry = {"n": n, "slot_day": slot.astimezone(tz).date().isoformat(), "video_id": vid, "title": title,
                  "publish_at": slot.isoformat(), "made": now.isoformat(), "last_set": script["scenes"][-1]["set"],
-                 "last_chars": script["scenes"][-1].get("characters", [])[:3]}
+                 "last_chars": script["scenes"][-1].get("characters", [])[:3],
+                 "logline": script.get("logline", ""), "cliffhanger": script.get("cliffhanger", "")}
         state["history"].append(entry)
         story.update_bible(bible, script, model)
         write_state(state)
