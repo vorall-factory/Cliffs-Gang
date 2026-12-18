@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import subprocess
 import wave
 from functools import lru_cache
@@ -275,6 +276,45 @@ class Episode:
         c = self.chars[who]
         return c.get("voice", "af_bella"), c.get("speed", 1.0)
 
+    # -- "show what is narrated": pick a set / characters for a narrator line
+    _PLACE_WORDS = {"hospital": ("hospital", "station", "unit", "floor", "celestine", "4 west", "ward", "shift"),
+                    "apartment": ("apartment", "home", "flat", "bedroom", "kitchen", "couch"),
+                    "break": ("break room", "breakroom", "lounge", "locker"), "office": ("office", "manager"),
+                    "parking": ("parking", "garage", "car"), "restaurant": ("restaurant", "dinner", "date"),
+                    "bar": ("bar", "drinks", "club"), "street": ("street", "brooklyn", "subway", "outside", "city"),
+                    "park": ("park",), "patient": ("patient room", "room 2", "room 3", "room 4", "bedside")}
+
+    def _show_for(self, ln: dict, block: dict):
+        """(set id, [character ids]) the picture should show while the narrator speaks, or (None, None)."""
+        show = ln.get("show") or {}
+        sid = show.get("set") if show.get("set") in self.sets else None
+        chars = [c for c in (show.get("characters") or []) if c in self.chars]
+        text = " " + ln["text"].lower() + " "
+        if not chars:                         # characters named in the narration
+            for c in self.chars.values():
+                parts = [p.strip(".,").lower() for p in c["name"].split() if p.strip(".,").lower() not in ("dr", "nurse", "mr", "mrs", "ms")]
+                if any(len(p) > 2 and re.search(rf"\b{re.escape(p)}\b", text) for p in parts):
+                    chars.append(c["id"])
+            chars = chars[:3]
+        if not sid:                           # a place named in the narration
+            best, score = None, 0
+            for st in self.sets.values():
+                name = (st.get("name", "") + " " + st["id"].replace("_", " ")).lower()
+                sc = 0
+                for key, words in self._PLACE_WORDS.items():
+                    if any(w in text for w in words) and (key in name or any(w in name for w in words)):
+                        sc += 2 if key != "hospital" else 1
+                if sc > score:
+                    best, score = st["id"], sc
+            if best and best != block.get("set"):
+                sid = best
+        on_stage = set(block.get("chars") or [])
+        if block.get("kind") == "scene" and not sid and set(chars) <= on_stage:
+            return None, None                 # already on screen: no cut
+        if not sid and not chars:
+            return None, None
+        return sid or block.get("set"), chars or [c for c in block.get("chars", []) if c in self.chars][:3]
+
     def _line(self, ln: dict, block: dict):
         v, sp = self._voice_of(ln["who"])
         a, words = voices.speak(ln["text"], v, sp, ln.get("style", "say"))
@@ -288,6 +328,8 @@ class Episode:
         end = start + len(a) / SR
         ev = dict(ln, kind="line", start=start, end=end, words=[(w, start + s, start + e) for w, s, e in words],
                   mouth=voices.mouth_track(a, self.fps), block=block)
+        if ln["who"] == NARRATOR:
+            ev["show_set"], ev["show_chars"] = self._show_for(ln, block)
         self.events.append(ev)
         self.t = end + (NGAP if ln["who"] == NARRATOR else GAP)
         return ev
@@ -300,9 +342,12 @@ class Episode:
     def _close(self, b):
         b["end"] = self.t
 
-    def build(self, prev_set: str | None = None):
+    def build(self, prev_set: str | None = None, prev_chars: list | None = None):
         s = self.s
         first_set = s["scenes"][0]["set"] if s["scenes"] else list(self.sets)[0]
+        first_chars = [c for c in (s["scenes"][0].get("characters", []) if s["scenes"] else []) if c in self.chars][:3]
+        last = s["scenes"][-1] if s["scenes"] else {}
+        last_chars = [c for c in last.get("characters", []) if c in self.chars][:3]
         # 1. show bumper
         b = self._block("bumper", first_set, "night")
         self.audio_parts.append((0.0, sound.theme(6.0), 0.9))
@@ -310,25 +355,32 @@ class Episode:
         self._close(b)
         # 2. recap
         if s.get("recap"):
-            b = self._block("recap", prev_set or first_set, "day", card=("PREVIOUSLY ON", "Nurse Marie Pierre"))
+            rset = prev_set if prev_set in self.sets else first_set
+            rchars = [c for c in (prev_chars or []) if c in self.chars][:3] or first_chars
+            b = self._block("recap", rset, "day", rchars, card=("PREVIOUSLY ON", "Nurse Marie Pierre"), live=True,
+                            ambience=self.sets.get(rset, {}).get("ambience", "hospital"))
             self.audio_parts.append((self.t, sound.sfx("whoosh"), 0.5))
             self.t += 1.6
             for line in s["recap"]:
-                self._line({"who": NARRATOR, "text": line}, b)
+                item = line if isinstance(line, dict) else {"text": str(line)}
+                self._line({"who": NARRATOR, "text": item["text"], "show": item.get("show")}, b)
             self._close(b)
         # 3. tonight's intro
-        b = self._block("intro", first_set, s["scenes"][0].get("time", "day") if s["scenes"] else "day",
-                        card=(s["title"], f"Episode {s['n']}"))
+        b = self._block("intro", first_set, s["scenes"][0].get("time", "day") if s["scenes"] else "day", first_chars,
+                        card=(s["title"], f"Episode {s['n']}"), live=True,
+                        ambience=self.sets.get(first_set, {}).get("ambience", "hospital"))
         self.audio_parts.append((self.t, sound.sfx("dramatic_sting"), 0.45))
         self.t += 2.2
         for line in s.get("intro", []):
-            self._line({"who": NARRATOR, "text": line}, b)
+            item = line if isinstance(line, dict) else {"text": str(line)}
+            self._line({"who": NARRATOR, "text": item["text"], "show": item.get("show")}, b)
         self._close(b)
         # 4. scenes
         for i, sc in enumerate(s["scenes"]):
             st = self.sets.get(sc["set"]) or next(iter(self.sets.values()))
             b = self._block("scene", st["id"], sc.get("time", "day"), [c for c in sc.get("characters", []) if c in self.chars],
-                            title=st.get("name", ""), card_text=sc.get("card", ""), ambience=st.get("ambience", "hospital"))
+                            title=st.get("name", ""), card_text=sc.get("card", ""), ambience=st.get("ambience", "hospital"),
+                            live=True)
             self.audio_parts.append((self.t, sound.sfx("whoosh", i), 0.45))
             self.t += 1.2 + (1.4 if sc.get("card") else 0)
             state = {c: ("neutral", "stand") for c in b["chars"]}
@@ -347,8 +399,9 @@ class Episode:
             self._close(b)
         # 5. lesson card, to be continued, next time
         if s.get("lesson"):
-            b = self._block("lesson", s["scenes"][-1]["set"] if s["scenes"] else first_set, "night",
-                            card=("Tonight's lesson", ""))
+            lset = last.get("set", first_set)
+            b = self._block("lesson", lset, last.get("time", "night"), last_chars, card=("Tonight's lesson", ""), live=True,
+                            ambience=self.sets.get(lset, {}).get("ambience", "hospital"))
             self.t += 1.0
             said = " ".join(l["text"].lower() for l in s["scenes"][-1]["lines"][-6:]) if s["scenes"] else ""
             if "lesson" not in said:
@@ -378,7 +431,7 @@ class Episode:
         n = int(self.total * SR) + SR
         mix = np.zeros(n, np.float32)
         for b in self.scenes:
-            if b["kind"] == "scene":
+            if b.get("live"):
                 amb = sound.ambience(b.get("ambience", "hospital"), b["end"] - b["start"] + 1.0, hash(b["set"]) % 1000)
                 fade = np.ones(len(amb), np.float32)
                 k = min(len(amb) // 3, SR)
@@ -435,13 +488,17 @@ class Episode:
             raise RuntimeError("ffmpeg failed")
 
     def frame(self, t: float, b: dict, ln: dict | None) -> np.ndarray:
+        if ln and ln.get("show_set") and ln["start"] - 0.2 <= t <= ln["end"] + 0.3 and ln["show_set"] in self.sets:
+            b = dict(b, set=ln["show_set"], chars=ln.get("show_chars") or [], live=True, title=self.sets[ln["show_set"]].get("name", ""),
+                     start=ln["start"] - 3.3, card_text="")      # start offset: no lower-third, no entry slide
         kind = b["kind"]
         bg, fg = self._bg(b["set"], b["time"])
         f = bg.copy()
         lt = t - b["start"]
         speaker = ln["who"] if ln else None
         cam_target = None
-        if kind == "scene":
+        live = bool(b.get("live")) and b["set"] in self.sets
+        if live:
             pos = self._positions(b["chars"], self.sets[b["set"]]["spec"].get("kind"))
             state = (ln or {}).get("state") or {c: ("neutral", "stand") for c in b["chars"]}
             for idx, c in enumerate(b["chars"]):
@@ -472,19 +529,15 @@ class Episode:
                 paste(f, img, x - an["feet"][0] + (enter * (-300 if x < W / 2 else 300)), feet - an["feet"][1] + bob)
                 if talking or (speaker == c):
                     cam_target = (x, feet - CHAR_H * 0.85)
-        elif kind in ("recap", "lesson"):
-            f = cv2.cvtColor(cv2.cvtColor(f, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB) if kind == "recap" else f
-            f = cv2.GaussianBlur(f, (0, 0), 6)
-            vignette_dim(f, 0.35)
-        elif kind in ("intro", "bumper"):
-            f = cv2.GaussianBlur(f, (0, 0), 3 if kind == "intro" else 9)
-            vignette_dim(f, 0.3 if kind == "intro" else 0.55)
-        if fg is not None and kind == "scene":
+        elif kind == "bumper":
+            f = cv2.GaussianBlur(f, (0, 0), 9)
+            vignette_dim(f, 0.55)
+        if fg is not None and live:
             paste(f, fg, 0, 0)
         # camera: slow drift, push in on big moments
         z = 1.0 + 0.035 * (0.5 - 0.5 * math.cos(min(1.0, lt / 12.0) * math.pi))
         cx, cy = W / 2, H / 2
-        if ln and kind == "scene" and (ln.get("style") == "shout" or ln.get("expr") in ("shocked", "angry", "crying")) and cam_target:
+        if ln and live and (ln.get("style") == "shout" or ln.get("expr") in ("shocked", "angry", "crying")) and cam_target:
             k = min(1.0, (t - ln["start"]) / 0.5)
             z += 0.12 * k
             cx += (cam_target[0] - cx) * 0.5 * k
@@ -512,7 +565,7 @@ class Episode:
             paste(f, c, 80, (H - c.shape[0]) / 2 - 40 + max(0, 1 - lt / 0.5) * 60)
         if "card" in b and kind not in ("scene", "bumper"):
             title, sub = b["card"]
-            show = kind in ("tbc", "end", "next", "bumper") or lt < (4.0 if kind == "intro" else 2.0) or (kind == "lesson")
+            show = kind in ("tbc", "end", "next", "bumper") or lt < {"intro": 4.0, "lesson": 3.0}.get(kind, 2.0)
             if show:
                 c = big_card(title, sub, size=130 if kind != "intro" else 110)
                 y = (H - c.shape[0]) / 2 - (160 if kind in ("intro", "lesson", "next") and ln else 0)
@@ -529,10 +582,8 @@ class Episode:
             text = " ".join(words[a:bnd]) + (" …" if more else "")
             shown = min(shown - a, bnd - a) + (1 if more and shown >= bnd else 0)
             if ln["who"] == NARRATOR:
-                nb = narrator_box(text, shown)
-                y = 60 if kind == "scene" else H - nb.shape[0] - 80
-                paste(f, nb, (W - nb.shape[1]) / 2, y)
-            elif kind == "scene":
+                pass                                   # the narrator is voice only (no caption box)
+            elif live:
                 c = self.chars[ln["who"]]
                 pos = self._positions(b["chars"], self.sets[b["set"]]["spec"].get("kind"))
                 x, feet = pos.get(ln["who"], (W // 2, 1060))

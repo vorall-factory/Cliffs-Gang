@@ -524,9 +524,6 @@ def exterior(ctx, spec, rnd, hospital_name):
                 car_side(ctx, 1650, ground + 150, "#c0392b")
             else:
                 palm(ctx, 120, ground + 10, 460)
-    if spec.get("place_sign"):
-        ctx.rectangle(W / 2 - 220, 120, 440, 70); paint(ctx, hx("#1f2b4d"), INK, 3)
-        text(ctx, spec["place_sign"].upper()[:26], W / 2, 168, 30)
 
 
 def car_interior(ctx, spec, rnd):

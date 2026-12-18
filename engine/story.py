@@ -26,8 +26,10 @@ RULES = """SHOW RULES (from the owner, always follow):
 - "Nurse Marie Pierre" is FICTIONAL entertainment: an animated hospital drama. Never medical advice,
   never real hospitals or real people. The hospital is fictional.
 - Marie LIVES AND WORKS IN THE UNITED STATES (the hospital, her apartment, her daily life are all in a US city).
-  Haiti is where she was born and raised: it appears only in her backstory, flashbacks, family calls, visits
-  from family, food, language and culture - never as where she lives now.
+  Haiti is where she was born and raised: it lives in her backstory (told by the NARRATOR), family calls,
+  visits from family, food, language and culture. NEVER set a scene in Haiti and never show a Haiti location:
+  every scene takes place in the US (Brooklyn). Backstory is narrated over a US scene, e.g. Marie in her
+  apartment looking at family photos, or on her commute.
 - Lead: Nurse Marie Pierre, a fictional Haitian-born nurse: curvy, fitted navy scrubs, braids with gold
   cuffs, gold hoops, stethoscope, clipboard. Smart, warm, funny, proud of where she comes from, does
   not let people walk over her - but she has flaws and makes mistakes.
@@ -63,12 +65,12 @@ skin: a hex color (diverse, realistic tones); hair_color, top, bottom, shoes, li
 Nurses wear scrubs in a color that is THEIR signature; doctors wear 'coat'; managers 'suit'; others casual/dress/hoodie."""
 
 SET_OPTIONS = f"""LOCATION LOOK (pick from these only):
-kind: hospital | room | street | haiti_street | beach | car | park
+kind: hospital | room | street | car | park   (all locations are in the US - never Haiti)
 for hospital/room: wall, trim (hex), floor: tile|wood|carpet|concrete|marble, light: fluorescent|warm|dim|neon|candle,
   window view: city|trees|sea, back: up to 4 of {sets.BACK_PROPS},
   left/right: up to 1 each of {sets.SIDE_PROPS}, front: one of {sets.FRONT_PROPS},
   sign: short text on double doors (hospital), door_label.
-for street/haiti_street/park/beach/car: just kind (+ optional place_sign text).
+for street/park/car: just kind.
 time: day | evening | night (choose per scene, not per set)."""
 
 FEMALE_VOICES = ["af_heart", "af_bella", "af_nicole", "af_sarah", "af_jessica", "af_kore", "af_nova", "af_river",
@@ -130,15 +132,37 @@ def _fix_character(bible: dict, ch: dict) -> dict:
     return ch
 
 
+def is_haiti(st: dict) -> bool:
+    sp = st.get("spec") or {}
+    text = " ".join(str(x) for x in (st.get("id"), st.get("name"), st.get("ambience"), sp.get("kind"), sp.get("place_sign"))).lower()
+    return "haiti" in text or "jacmel" in text or sp.get("kind") in ("haiti_street", "beach")
+
+
+def remove_haiti(bible: dict, script: dict | None = None) -> None:
+    """Marie lives in the US: drop any Haiti location and move its scenes to a US one."""
+    keep = [s for s in bible.get("sets", []) if not is_haiti(s)]
+    if not keep:
+        return
+    dropped = {s["id"] for s in bible["sets"]} - {s["id"] for s in keep}
+    bible["sets"] = keep
+    home = next((s["id"] for s in keep if "apart" in s["id"] or "home" in s["id"]), keep[0]["id"])
+    for sc in (script or {}).get("scenes", []):
+        if sc.get("set") in dropped or sc.get("set") not in {s["id"] for s in keep}:
+            sc["set"] = home
+    if dropped:
+        print(f"[story] removed Haiti locations: {sorted(dropped)}")
+
+
 def _fix_set(st: dict) -> dict:
     st["name"] = str(st.get("name") or st.get("id") or "Hospital hallway").strip()
     st.setdefault("ambience", "hospital")
-    if st["ambience"] not in ("hospital", "office", "apartment", "restaurant", "bar", "street", "beach", "park", "car", "haiti", "quiet"):
+    if st["ambience"] not in ("hospital", "office", "apartment", "restaurant", "bar", "street", "park", "car", "quiet"):
         st["ambience"] = "hospital"
     st["id"] = re.sub(r"[^a-z0-9_]", "", st.get("id") or st["name"].lower().replace(" ", "_"))[:30]
     sp = st.setdefault("spec", {})
     sp["id"] = st["id"]
-    if sp.get("kind") not in ("hospital", "room", "street", "haiti_street", "beach", "car", "park"):
+    sp.pop("place_sign", None)
+    if sp.get("kind") not in ("hospital", "room", "street", "car", "park"):
         sp["kind"] = "room"
     sp["back"] = [p for p in sp.get("back", []) if p in sets.BACK_PROPS][:4]
     for side in ("left", "right"):
@@ -178,8 +202,8 @@ Create the SHOW BIBLE for "Nurse Marie Pierre". Return JSON:
      "spec": {{"build": ..., "skin": "#hex", "hair": ..., "hair_color": "#hex", "outfit": ..., "top": "#hex", "bottom": "#hex",
               "shoes": "#hex", "extras": [...]}} }} ],
  "sets": [ 8-10 locations the show will use: the nurses' station, break room, a patient room, the manager's office, the parking lot,
-           Marie's apartment, a restaurant or lounge, plus 1-2 in Haiti for flashbacks. Each:
-   {{"id": "snake_case", "name": "...", "why": "...", "ambience": "hospital|office|apartment|restaurant|bar|street|beach|park|car|haiti",
+           Marie's apartment (with family photos), a restaurant or lounge, a Brooklyn street - all in the US, none in Haiti. Each:
+   {{"id": "snake_case", "name": "...", "why": "...", "ambience": "hospital|office|apartment|restaurant|bar|street|park|car",
      "spec": {{...LOCATION LOOK...}} }} ],
  "threads": [ 5-7 long-running storylines to start the series, each {{"id": "...", "desc": "...", "status": "open", "payoff_hint": "..."}} ],
  "tone": "2 sentences on the show's voice"
@@ -198,7 +222,7 @@ Create the SHOW BIBLE for "Nurse Marie Pierre". Return JSON:
             continue
         bible["characters"].append(_fix_character(bible, dict(ch, introduced=1)))
     for st in out.get("sets", [])[:12]:
-        if not isinstance(st, dict) or not isinstance(st.get("spec"), dict):
+        if not isinstance(st, dict) or not isinstance(st.get("spec"), dict) or is_haiti(st):
             continue
         bible["sets"].append(_fix_set(dict(st, introduced=1)))
     return bible
@@ -265,7 +289,7 @@ SEASON PLAN FOR THIS EPISODE: {_j(plan) if plan else "(none - continue the story
 
 The episode runs about {minutes:.0f} minutes = about {words} spoken words in total.
 Structure:
-{"1. NO recap (pilot). Start with the narrator's overview of the show: who Marie is, her hometown in Haiti and backstory (use a Haiti set + a flashback), the hospital, the main cast one by one, and what viewers should expect. Then the story begins." if pilot else "1. RECAP: 'Previously on Nurse Marie Pierre...' 3-5 narrator lines summarizing the last episode's key moments and its cliffhanger."}
+{"1. NO recap (pilot). Start with the narrator's overview of the show: who Marie is, where she is from in Haiti and her backstory (told by the narrator over a US scene such as her Brooklyn apartment - never a Haiti location), the hospital, the main cast one by one, and what viewers should expect. Then the story begins." if pilot else "1. RECAP: 'Previously on Nurse Marie Pierre...' 3-5 narrator lines summarizing the last episode's key moments and its cliffhanger."}
 2. INTRO: the narrator introduces tonight's episode in 1-2 lines (title + what's at stake).
 3. A cold-open HOOK scene picking up exactly where the last episode ended.
 4. 10-13 scenes total, cutting between the A-plot (work) and B-plot (personal), each in one set with 2-3 characters.
@@ -274,7 +298,8 @@ Structure:
 
 Return JSON:
 {{"title": "...", "logline": "1 sentence", "lesson": "...", "cliffhanger": "...", "next_time": "1 teasing sentence",
- "recap": ["narrator lines"], "intro": ["narrator lines"],
+ "recap": [{{"text": "narrator line", "show": {{"set": "set id", "characters": ["ids"]}}}}],
+ "intro": [{{"text": "narrator line", "show": {{"set": "set id", "characters": ["ids"]}}}}],
  "new_characters": [ only if this episode truly needs someone new: full character objects like the cast (id, name, gender, age, role, personality,
                      wants, secret, relationship_to_marie, why, spec) ],
  "new_sets": [ only if truly needed: {{"id","name","why","ambience","spec"}} ],
@@ -320,7 +345,9 @@ THE STORY JUST BEFORE THESE SCENES: {prev_tail or '(start of the episode)'}
 Write scenes {', '.join(str(i + 1) for i in idx)} in full:
 {_j(scenes)}
 
-Each scene is a list of lines. A line:
+Each scene is a list of lines. For NARRATOR lines, add "show": {{"set": "set id", "characters": ["ids"]}} whenever the
+narration talks about a place or person that is not already on screen, so the picture shows what is being said
+(talking about the hospital -> a hospital set; introducing a character -> that character). A line:
  {{"who": "character id or 'narrator'", "text": "what is said (1-3 sentences)",
   "style": "say|shout|whisper|thought" (thought = inner voice shown as a thought bubble),
   "expr": one of {puppet.EXPRS}, "pose": one of {puppet.POSES},
@@ -359,6 +386,7 @@ def _clean_line(ln: dict, ids: set, onstage: list) -> dict | None:
             "expr": ln.get("expr") if ln.get("expr") in puppet.EXPRS else "neutral",
             "pose": ln.get("pose") if ln.get("pose") in puppet.POSES else "stand",
             "to": ln.get("to") if ln.get("to") in ids else None,
+            "show": ln.get("show") if who == NARRATOR and isinstance(ln.get("show"), dict) else None,
             "sfx": str(ln.get("sfx") or "")[:20]}
 
 
@@ -375,7 +403,7 @@ def write_episode(bible: dict, n: int, minutes: float, model: str, weekday: str 
             if not any(c["id"] == ch.get("id") for c in bible["characters"]):
                 bible["characters"].append(_fix_character(bible, dict(ch, introduced=n)))
     for st in ol.get("new_sets", []) or []:
-        if isinstance(st, dict) and st.get("name") and st.get("why") and st.get("spec"):
+        if isinstance(st, dict) and st.get("name") and st.get("why") and st.get("spec") and not is_haiti(st):
             if not any(s["id"] == st.get("id") for s in bible["sets"]):
                 bible["sets"].append(_fix_set(dict(st, introduced=n)))
     ids = {c["id"] for c in bible["characters"]}
@@ -398,8 +426,14 @@ def write_episode(bible: dict, n: int, minutes: float, model: str, weekday: str 
     ol["scenes"] = [s for s in ol["scenes"] if s.get("lines")]
     if not ol["scenes"]:
         raise RuntimeError("the writer returned no dialogue")
-    for k in ("recap", "intro"):
-        ol[k] = [str(x) for x in (ol.get(k) or []) if str(x).strip()]
+    for k in ("recap", "intro"):                 # narrator lines: text + optional "show"
+        items = []
+        for x in ol.get(k) or []:
+            if isinstance(x, dict) and str(x.get("text", "")).strip():
+                items.append({"text": str(x["text"]).strip(), "show": x.get("show") if isinstance(x.get("show"), dict) else None})
+            elif isinstance(x, str) and x.strip():
+                items.append({"text": x.strip(), "show": None})
+        ol[k] = items
     total = sum(len(l["text"].split()) for s in ol["scenes"] for l in s["lines"])
     total += sum(len(t.split()) for t in ol.get("recap", []) + ol.get("intro", []))
     ol["words"], ol["n"] = total, n

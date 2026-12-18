@@ -35,3 +35,5 @@
   to the story (no characters that appear from nowhere, no sets nobody visits, no dropped threads).
 - Marie lives and works in the US; Haiti = birthplace, backstory, flashbacks, family, culture.
 - Hospital: St. Celestine Memorial Hospital ("St. Celestine"), Brooklyn, New York. Marie works on 4 West Med-Surg.
+- No Haiti locations on screen, ever. Marie lives in Brooklyn; her Haitian background is told by the narrator over US scenes.
+- Narration plays over the actual scene (location + characters), voice only - no caption box.

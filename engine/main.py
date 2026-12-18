@@ -113,6 +113,7 @@ def run(args) -> int:
         print("[story] writing the show bible...")
         bible = story.create_bible(model, cfg["show"])
         write("bible.json", bible)
+    story.remove_haiti(bible)
     n = len(bible.get("episodes", [])) + 1
     season = bible.get("season") or {}
     if not any(e.get("n") == n for e in season.get("episodes", [])):
@@ -135,16 +136,18 @@ def run(args) -> int:
     script = None if args.rewrite else read(f"draft_ep_{n}.json", None)
     if script:
         print(f"[story] using the saved draft of episode {n}: \"{script['title']}\"")
+        story.remove_haiti(bible, script)
     else:
         script = story.write_episode(bible, n, cfg["schedule"]["minutes"], model, weekday)
         write(f"draft_ep_{n}.json", script)
         write("bible.json", bible)             # new characters/sets the episode introduced
     work = tempfile.mkdtemp(prefix="ep_")
     try:
-        prev_set = None
+        prev_set, prev_chars = None, []
         if state["history"]:
             prev_set = state["history"][-1].get("last_set")
-        ep = episode.Episode(script, bible, cfg.get("fps", 24)).build(prev_set)
+            prev_chars = state["history"][-1].get("last_chars", [])
+        ep = episode.Episode(script, bible, cfg.get("fps", 24)).build(prev_set, prev_chars)
         wav, mp4, jpg = (os.path.join(work, x) for x in ("ep.wav", "ep.mp4", "thumb.jpg"))
         ep.write_audio(wav)
         ep.render(mp4, wav, seconds=args.seconds)
@@ -166,7 +169,8 @@ def run(args) -> int:
         pub = slot.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         vid = yt.upload(mp4, meta, pub, category_id="24")          # 24 = Entertainment
         entry = {"n": n, "slot_day": slot.astimezone(tz).date().isoformat(), "video_id": vid, "title": title,
-                 "publish_at": slot.isoformat(), "made": now.isoformat(), "last_set": script["scenes"][-1]["set"]}
+                 "publish_at": slot.isoformat(), "made": now.isoformat(), "last_set": script["scenes"][-1]["set"],
+                 "last_chars": script["scenes"][-1].get("characters", [])[:3]}
         state["history"].append(entry)
         story.update_bible(bible, script, model)
         write_state(state)
