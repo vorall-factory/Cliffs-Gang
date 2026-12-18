@@ -74,8 +74,12 @@ def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
     ccfg = cfg.get("comments", {})
     limit = int(ccfg.get("max_per_run", 40))
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30 * int(ccfg.get("backlog_months", 6)))
-    handled = set(cs.setdefault("handled", []))
-    recent_all = cs.setdefault("recent_replies", [])
+    if not isinstance(cs.get("handled"), list):
+        cs["handled"] = []
+    if not isinstance(cs.get("recent_replies"), list):
+        cs["recent_replies"] = []
+    handled = set(cs["handled"])
+    recent_all = cs["recent_replies"]
     me = yt.channel()["id"]
 
     todo, page, pages = [], None, 0
@@ -103,7 +107,7 @@ def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
             if any(c["snippet"].get("authorChannelId", {}).get("value") == me for c in replies):
                 handled.add(th["id"])
                 continue
-            text = (top.get("textDisplay") or "").strip()
+            text = (top.get("textDisplay") or top.get("textOriginal") or "").strip()
             if text:
                 todo.append({"id": th["id"], "video": th["snippet"].get("videoId", ""), "text": text[:500]})
         page = r.get("nextPageToken")
@@ -127,11 +131,14 @@ def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
             print("[comments] Gemini unavailable; will try next run")
             break
         by_id = {c["id"]: c for c in batch}
-        for it in out.get("items", []):
+        items = out.get("items") if isinstance(out, dict) else out
+        for it in items if isinstance(items, list) else []:
+            if not isinstance(it, dict):
+                continue
             c = by_id.get(it.get("id"))
             if not c:
                 continue
-            act, text = it.get("action"), (it.get("reply") or "").strip()
+            act, text = it.get("action"), str(it.get("reply") or "").strip()
             if act == "flag":
                 flagged.append(c | {"why": it.get("why", ""), "title": titles.get(c["video"], "")})
                 handled.add(c["id"])
@@ -183,6 +190,8 @@ def main():
         bible = drive.read_json(folder, "bible.json", {})
         state = drive.read_json(folder, "state.json", {"history": []})
         cs = drive.read_json(folder, "comments.json", {"handled": [], "recent_replies": []})
+        if not isinstance(cs, dict):
+            cs = {}
         res = run(google_io.YouTube("YT_REFRESH_TOKEN"), cfg, cs, _context(cfg, bible, state), preview=args.preview)
         if not args.preview:
             drive.write_json(folder, "comments.json", cs)

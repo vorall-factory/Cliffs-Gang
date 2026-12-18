@@ -286,7 +286,7 @@ class Episode:
 
     def _show_for(self, ln: dict, block: dict):
         """(set id, [character ids]) the picture should show while the narrator speaks, or (None, None)."""
-        show = ln.get("show") or {}
+        show = ln.get("show") if isinstance(ln.get("show"), dict) else {}
         sid = show.get("set") if show.get("set") in self.sets else None
         chars = [c for c in (show.get("characters") or []) if c in self.chars]
         text = " " + ln["text"].lower() + " "
@@ -387,6 +387,10 @@ class Episode:
             if "marie" in state and st["spec"].get("kind") == "hospital":
                 state["marie"] = ("neutral", "clipboard")
             for ln in sc["lines"]:
+                if not str(ln.get("text", "")).strip():
+                    continue
+                if ln.get("who") not in self.chars:
+                    ln = dict(ln, who=NARRATOR)          # unknown speaker: the narrator says it
                 if ln["who"] != NARRATOR and ln["who"] not in b["chars"]:
                     b["chars"].append(ln["who"])
                     state[ln["who"]] = ("neutral", "stand")

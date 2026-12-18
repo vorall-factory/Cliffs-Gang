@@ -456,12 +456,16 @@ Return JSON: {{"summary": "5-7 sentences of what happened, including who now kno
             add new ones this episode opened],
  "character_updates": [{{"id": "...", "status": "short current situation of this character (relationships, secrets revealed)"}}]}}""",
               model, 0.3) or {}
+    if not isinstance(out, dict):
+        out = {}
     bible.setdefault("episodes", []).append({
         "n": ep["n"], "title": ep["title"], "logline": ep.get("logline", ""), "lesson": ep.get("lesson", ""),
         "cliffhanger": ep.get("cliffhanger", ""), "summary": out.get("summary", ep.get("logline", ""))})
     if isinstance(out.get("threads"), list) and out["threads"]:
         bible["threads"] = out["threads"]
     for u in out.get("character_updates", []) or []:
+        if not isinstance(u, dict):
+            continue
         c = next((c for c in bible["characters"] if c["id"] == u.get("id")), None)
         if c and u.get("status"):
             c["status"] = u["status"]

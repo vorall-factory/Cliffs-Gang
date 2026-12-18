@@ -134,7 +134,11 @@ def run(args) -> int:
         print(f"[engine] next slot is {slot.astimezone(tz):%a %b %d} - too early to make it, nothing to do")
         return 0
     script = None if args.rewrite else read(f"draft_ep_{n}.json", None)
+    if not isinstance(script, dict) or not script.get("scenes"):
+        script = None                          # missing or damaged draft: write it again
     if script:
+        script.setdefault("title", f"Episode {n}")
+        script["n"] = n
         print(f"[story] using the saved draft of episode {n}: \"{script['title']}\"")
         story.remove_haiti(bible, script)
     else:
@@ -173,8 +177,14 @@ def run(args) -> int:
                  "last_chars": script["scenes"][-1].get("characters", [])[:3],
                  "logline": script.get("logline", ""), "cliffhanger": script.get("cliffhanger", "")}
         state["history"].append(entry)
-        story.update_bible(bible, script, model)
-        write_state(state)
+        write_state(state)                      # saved first: a later error can never cause a double upload
+        try:
+            story.update_bible(bible, script, model)
+        except Exception as e:
+            print("[story] continuity update failed:", e)
+            if not any(x.get("n") == n for x in bible.get("episodes", [])):
+                bible.setdefault("episodes", []).append({"n": n, "title": script.get("title", ""),
+                                                         "logline": script.get("logline", ""), "summary": script.get("logline", "")})
         write("bible.json", bible)
         report = [f"<p>✅ <b>Ep. {n}: {title}</b> scheduled for {slot.astimezone(tz):%A %b %d, %I:%M %p} — "
                   f"<a href='https://studio.youtube.com/video/{vid}/edit'>review in Studio</a></p>",
