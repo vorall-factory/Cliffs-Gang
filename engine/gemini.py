@@ -22,7 +22,7 @@ def ask(prompt: str, model: str = "gemini-flash-latest", temperature: float = 1.
                 r = requests.post(URL.format(model=m), params={"key": key}, timeout=300, json={
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"responseMimeType": "application/json", "temperature": temperature,
-                                         "maxOutputTokens": 16384},
+                                         "maxOutputTokens": 32768},
                 })
                 if r.status_code == 404:
                     last = f"{m}: 404"
@@ -32,6 +32,7 @@ def ask(prompt: str, model: str = "gemini-flash-latest", temperature: float = 1.
                     time.sleep(20 * (attempt + 1))
                     continue
                 r.raise_for_status()
+                print(f"[gemini] {m}: answered", flush=True)
                 return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
             except requests.exceptions.RequestException as e:   # timeout / dropped connection
                 last = f"{m}: {e}".replace(key, "***")
@@ -40,6 +41,7 @@ def ask(prompt: str, model: str = "gemini-flash-latest", temperature: float = 1.
                     continue
                 break
             except Exception as e:
+                print(f"[gemini] {m}: retry ({str(e)[:80]})", flush=True)
                 last = f"{m}: {e}".replace(key, "***")
                 if attempt < 3 and "JSON" in str(e):
                     continue          # truncated/invalid JSON: ask again
