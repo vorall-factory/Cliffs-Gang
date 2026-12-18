@@ -69,20 +69,33 @@ def run(args) -> int:
     cfg = load_cfg()
     model = cfg.get("gemini_model", "gemini-flash-latest")
     now = dt.datetime.now(dt.timezone.utc)
-    drive = google_io.Drive() if os.environ.get("DRIVE_REFRESH_TOKEN") else None
-    folder = drive.ensure_folder(cfg["drive_folder"], "root") if drive else None
-
     if args.check:
+        cid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+        print(f"[check] client id starts {' '.join(cid[:14])} ... ends {cid[-27:].replace('.', ' . ')} (length {len(cid)})")
+        sec = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+        print(f"[check] client secret: length {len(sec)}, starts with GOCSPX: {sec.startswith('GOCSPX')}")
+        for env in ("DRIVE_REFRESH_TOKEN", YT_SECRET):
+            tok = os.environ.get(env, "").strip()
+            print(f"[check] {env}: length {len(tok)}, starts with 1//: {tok.startswith('1//')}")
         ok = True
         try:
             name = google_io.YouTube(YT_SECRET).channel()["snippet"]["title"]
-            print(f"[check] YouTube channel: {name}")
+            print(f"[check] YouTube login OK -> channel: {name}")
         except Exception as e:
             ok = False
-            print(f"[check] YouTube FAILED: {e}")
-        print(f"[check] Drive folder: {'OK' if folder else 'MISSING (DRIVE_REFRESH_TOKEN)'}")
+            print(f"[check] YouTube login FAILED: {e}")
+        try:
+            d = google_io.Drive()
+            d.find_folder("root-check-nothing")
+            print("[check] Drive login OK")
+        except Exception as e:
+            ok = False
+            print(f"[check] Drive login FAILED: {e}")
         print(f"[check] Gemini key: {'present' if os.environ.get('GEMINI_API_KEY') else 'MISSING'}")
-        return 0 if ok and folder else 1
+        return 0 if ok else 1
+
+    drive = google_io.Drive() if os.environ.get("DRIVE_REFRESH_TOKEN") else None
+    folder = drive.ensure_folder(cfg["drive_folder"], "root") if drive else None
 
     local = os.path.join(ROOT, "out")
     os.makedirs(local, exist_ok=True)
