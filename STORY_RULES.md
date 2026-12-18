@@ -34,3 +34,4 @@
   with WHY it exists (which plot/arc it serves). A continuity check rejects anything that isn't tied
   to the story (no characters that appear from nowhere, no sets nobody visits, no dropped threads).
 - Marie lives and works in the US; Haiti = birthplace, backstory, flashbacks, family, culture.
+- Hospital: St. Celestine Memorial Hospital ("St. Celestine"), Brooklyn, New York. Marie works on 4 West Med-Surg.

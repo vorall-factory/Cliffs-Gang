@@ -149,9 +149,14 @@ MARIE_CHARACTER = {
 
 
 # ------------------------------------------------------------------ bible
-def create_bible(model: str) -> dict:
+def create_bible(model: str, show: dict | None = None) -> dict:
+    show = show or {}
+    fixed = (f"FIXED FACTS (use exactly): the hospital is {show.get('hospital')} in {show.get('city')}; "
+             f"Marie works on {show.get('unit')}."
+             + (f" Marie is from {show['marie_hometown']}, Haiti." if show.get("marie_hometown") else "")) if show else ""
     out = _ask(f"""You are the showrunner of an animated YouTube drama series.
 {RULES}
+{fixed}
 {PUPPET_OPTIONS}
 {SET_OPTIONS}
 
@@ -173,6 +178,8 @@ Create the SHOW BIBLE for "Nurse Marie Pierre". Return JSON:
  "threads": [ 5-7 long-running storylines to start the series, each {{"id": "...", "desc": "...", "status": "open", "payoff_hint": "..."}} ],
  "tone": "2 sentences on the show's voice"
 }}""", model)
+    if show:
+        out["hospital"].update({"name": show.get("hospital"), "city": show.get("city"), "unit": show.get("unit")})
     bible = {"hospital": out["hospital"], "marie": out["marie"], "tone": out.get("tone", ""),
              "characters": [dict(MARIE_CHARACTER, personality=out["marie"].get("personality", ""),
                                  why="the lead", wants=out["marie"].get("wants", ""))],

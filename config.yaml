@@ -1,0 +1,21 @@
+# Nurse Marie Pierre engine - settings (edit on GitHub: pencil icon, then Commit)
+show:
+  title: "Nurse Marie Pierre"
+  hospital: "St. Celestine Memorial Hospital"
+  hospital_short: "St. Celestine"
+  city: "Brooklyn, New York"
+  unit: "4 West Med-Surg"
+  marie_hometown: null            # null = the writers choose once (a real town in Haiti); or e.g. "Jacmel"
+
+schedule:
+  timezone: "America/New_York"
+  days: ["Mon", "Tue", "Wed", "Thu", "Fri"]
+  publish_time: "19:00"
+  minutes: 15                     # target episode length
+  short_delay_hours: 2            # vertical Short goes up this long after the episode
+  min_review_hours: 0.5           # earliest a new episode can go public after upload
+
+gemini_model: "gemini-flash-latest"
+alert_email: "jimmy@voralltech.com"
+drive_folder: "Nurse Marie Pierre"   # created in My Drive: state, bible, optional sounds/
+fps: 24
