@@ -205,6 +205,52 @@ def show_bug(ep_n: int):
     return np.asarray(img)
 
 
+def pages(words: list[str], limit: int) -> list[tuple[int, int]]:
+    """Split a long line into short pages (bubble-sized), preferring to break after punctuation."""
+    out, a, n = [], 0, len(words)
+    while a < n:
+        b = min(n, a + limit)
+        if b < n:
+            for k in range(b, a + max(4, limit // 2), -1):     # break after , . ! ? if possible
+                if words[k - 1][-1:] in ",.!?;:":
+                    b = k
+                    break
+        out.append((a, b))
+        a = b
+    return out
+
+
+_HALO: dict = {}
+
+
+def halo(img: np.ndarray, color: str) -> np.ndarray:
+    """Soft glow in the character's color around their outline (cached per sprite)."""
+    key = (id(img), color)
+    if key not in _HALO:
+        if len(_HALO) > 200:
+            _HALO.clear()
+        a = img[..., 3]
+        small = cv2.resize(a, (a.shape[1] // 4, a.shape[0] // 4), interpolation=cv2.INTER_AREA)
+        small = cv2.dilate(small, np.ones((5, 5), np.uint8))
+        small = cv2.GaussianBlur(small, (0, 0), 4)
+        glow = cv2.resize(small, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_LINEAR).astype(np.float32)
+        glow = np.clip(glow * 1.6, 0, 235).astype(np.uint8)
+        out = np.zeros_like(img)
+        out[..., :3] = hexrgb(color)
+        out[..., 3] = glow
+        _HALO[key] = (img, out)              # keep img alive so its id stays unique
+    return _HALO[key][1]
+
+
+@lru_cache(maxsize=32)
+def floor_glow(color: str):
+    g = np.zeros((120, 380, 4), np.uint8)
+    cv2.ellipse(g, (190, 60), (170, 42), 0, 0, 360, hexrgb(color) + (235,), -1, cv2.LINE_AA)
+    cv2.ellipse(g, (190, 60), (170, 42), 0, 0, 360, (255, 255, 255, 255), 4, cv2.LINE_AA)
+    g = cv2.GaussianBlur(g, (0, 0), 5)
+    return g
+
+
 def vignette_dim(frame, amount):
     if amount > 0:
         frame[:] = (frame.astype(np.uint16) * int(256 * (1 - amount)) >> 8).astype(np.uint8)
@@ -416,6 +462,13 @@ class Episode:
                 img, an = puppet.render(self.chars[c]["spec"], pose, expr, mouth, blink, look, CHAR_H)
                 bob = math.sin(t * (7 if talking else 1.6) + idx) * (5 if talking else 2.5)
                 enter = max(0.0, 1 - lt / 0.35) if lt < 0.35 else 0
+                someone_else = speaker and speaker != NARRATOR and speaker != c and speaker in pos
+                if speaker == c:                       # who is talking: a soft halo in their color
+                    paste(f, halo(img, self.chars[c].get("color", "#b3202b")),
+                          x - an["feet"][0] + (enter * (-300 if x < W / 2 else 300)), feet - an["feet"][1] + bob)
+                elif someone_else:                     # everyone else steps back a little
+                    img = img.copy()
+                    img[..., :3] = (img[..., :3].astype(np.uint16) * 190 >> 8).astype(np.uint8)
                 paste(f, img, x - an["feet"][0] + (enter * (-300 if x < W / 2 else 300)), feet - an["feet"][1] + bob)
                 if talking or (speaker == c):
                     cam_target = (x, feet - CHAR_H * 0.85)
@@ -468,8 +521,15 @@ class Episode:
         if ln and t <= ln["end"] + 0.6:
             shown = sum(1 for _, s, _ in ln["words"] if s <= t + 0.05)
             shown = max(shown, 1)
+            words = ln["text"].split()
+            limit = 24 if ln["who"] == NARRATOR else 14
+            pg = pages(words, limit)
+            a, bnd = next(((a, b_) for a, b_ in pg if shown <= b_), pg[-1])
+            more = bnd < len(words)
+            text = " ".join(words[a:bnd]) + (" …" if more else "")
+            shown = min(shown - a, bnd - a) + (1 if more and shown >= bnd else 0)
             if ln["who"] == NARRATOR:
-                nb = narrator_box(ln["text"], shown)
+                nb = narrator_box(text, shown)
                 y = 60 if kind == "scene" else H - nb.shape[0] - 80
                 paste(f, nb, (W - nb.shape[1]) / 2, y)
             elif kind == "scene":
@@ -479,7 +539,7 @@ class Episode:
                 head_top = feet - CHAR_H * 0.98
                 mx = M[0, 0] * x + M[0, 2]
                 my = M[1, 1] * (head_top + CHAR_H * 0.05) + M[1, 2]
-                img, tip = bubble(ln["text"], shown, ln.get("style", "say"), c["name"].split()[0], c.get("color", "#b3202b"),
+                img, tip = bubble(text, shown, ln.get("style", "say"), c["name"].split()[0], c.get("color", "#b3202b"),
                                   0, False)
                 bx = min(max(mx - tip[0], 20), W - img.shape[1] - 20)
                 by = max(my - tip[1] - 30, 70)
