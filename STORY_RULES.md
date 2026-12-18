@@ -33,3 +33,4 @@
   required by the current episode's script or the season plan, and must be recorded in the show bible
   with WHY it exists (which plot/arc it serves). A continuity check rejects anything that isn't tied
   to the story (no characters that appear from nowhere, no sets nobody visits, no dropped threads).
+- Marie lives and works in the US; Haiti = birthplace, backstory, flashbacks, family, culture.

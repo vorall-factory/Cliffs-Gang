@@ -1,0 +1,408 @@
+"""The writers' room: show bible, season plan, episode scripts, continuity.
+
+Everything the show knows lives in one JSON "bible" kept in Drive:
+  show, hospital, characters (look + voice + why they exist), sets (look + why),
+  threads (open storylines with planted/payoff episodes), season plan, episode log.
+
+Per episode:
+  1. outline  - recap beats, tonight's intro, 7-10 scenes with goals, lesson, cliffhanger
+  2. check    - code + Gemini continuity review of the outline (fixes it if needed)
+  3. scenes   - dialogue written in batches so a 15-minute episode is long enough
+  4. validate - every speaker/set exists, nothing random, length on target
+  5. after it is uploaded: the bible is updated (summary, threads, relationships)
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from . import puppet, sets
+from .gemini import ask
+
+WPM = 150                       # Kokoro speaks ~150 words a minute
+NARRATOR = "narrator"
+
+RULES = """SHOW RULES (from the owner, always follow):
+- "Nurse Marie Pierre" is FICTIONAL entertainment: an animated hospital drama. Never medical advice,
+  never real hospitals or real people. The hospital is fictional.
+- Marie LIVES AND WORKS IN THE UNITED STATES (the hospital, her apartment, her daily life are all in a US city).
+  Haiti is where she was born and raised: it appears only in her backstory, flashbacks, family calls, visits
+  from family, food, language and culture - never as where she lives now.
+- Lead: Nurse Marie Pierre, a fictional Haitian-born nurse: curvy, fitted navy scrubs, braids with gold
+  cuffs, gold hoops, stethoscope, clipboard. Smart, warm, funny, proud of where she comes from, does
+  not let people walk over her - but she has flaws and makes mistakes.
+- WORK DRAMA is the core: short staffing, double shifts, write-ups, gossip, cliques, favoritism, new
+  managers, promotions, burnout, blame for mistakes, difficult patient families, hospital politics.
+  Dating/romance is ONE thread, never the whole show. Each episode: an A-plot (usually work) and a
+  B-plot (often personal: romance, friendship, family, money), cutting between them, often colliding.
+- It should feel like REAL-LIFE hospital drama, told like a true story by a narrator.
+- Every episode teaches a bigger LESSON (boundaries, standing up for yourself, office gossip, owning
+  mistakes, loyalty, not mixing work and love, self-worth, money, family...). The story shows it;
+  at the end the narrator (or Marie) states it in 1-2 sentences ("Tonight's lesson...").
+- Make it GRIPPING: a hook in the first 15 seconds after the recap, secrets the viewer knows before
+  Marie does, characters whose goals clash (no pure villains, everyone has reasons), twists planted
+  episodes ahead, humor between the drama, a cliffhanger every episode, a bigger one on Fridays.
+- Romance stays PG-13: flirting, dates, a kiss told by the narrator. No sexual content, no graphic
+  violence, no slurs. Medical details stay light and believable, never instructions.
+- ANIMATION IS LIMITED: characters can stand, talk, react with expressions, use poses (point, cross
+  arms, hands on hip, shrug, phone call, hands up, wave), enter and leave. Anything else (running,
+  a code blue, a kiss, a slap, a fall, driving, a long shift, travel) is told by the NARRATOR over
+  the scene with a sound effect and/or an on-screen card. Never stage what the puppets can't do.
+- NARRATOR is used when needed: the recap, introducing tonight's episode, transitions, actions,
+  inner context, and the lesson. Characters speak their own lines.
+- NOTHING RANDOM: every new character, location or storyline must serve the current episode or the
+  season plan, and must be recorded with WHY it exists. No characters that appear from nowhere,
+  no dropped threads. Prefer existing characters and sets.
+- Keep continuity perfect with the bible (names, relationships, secrets, who knows what).
+"""
+
+PUPPET_OPTIONS = f"""CHARACTER LOOK (pick from these only):
+build: {puppet.BUILDS}  hair: {puppet.HAIRS}  outfit: {puppet.OUTFITS}
+extras: {puppet.EXTRAS}
+skin: a hex color (diverse, realistic tones); hair_color, top, bottom, shoes, lips(optional), eyes(optional): hex colors.
+Nurses wear scrubs in a color that is THEIR signature; doctors wear 'coat'; managers 'suit'; others casual/dress/hoodie."""
+
+SET_OPTIONS = f"""LOCATION LOOK (pick from these only):
+kind: hospital | room | street | haiti_street | beach | car | park
+for hospital/room: wall, trim (hex), floor: tile|wood|carpet|concrete|marble, light: fluorescent|warm|dim|neon|candle,
+  window view: city|trees|sea, back: up to 4 of {sets.BACK_PROPS},
+  left/right: up to 1 each of {sets.SIDE_PROPS}, front: one of {sets.FRONT_PROPS},
+  sign: short text on double doors (hospital), door_label.
+for street/haiti_street/park/beach/car: just kind (+ optional place_sign text).
+time: day | evening | night (choose per scene, not per set)."""
+
+FEMALE_VOICES = ["af_heart", "af_bella", "af_nicole", "af_sarah", "af_jessica", "af_kore", "af_nova", "af_river",
+                 "af_aoede", "af_alloy", "af_sky", "bf_emma", "bf_isabella", "bf_alice", "bf_lily"]
+MALE_VOICES = ["am_michael", "am_adam", "am_eric", "am_liam", "am_onyx", "am_fenrir", "am_puck", "am_echo",
+               "bm_daniel", "bm_lewis", "bm_fable"]
+NARRATOR_VOICE = "bm_george"
+MARIE_VOICE = "af_heart"
+COLORS = ["#b3202b", "#2b6cb0", "#c2588f", "#2f7d4b", "#d9822b", "#7d5ba6", "#1f8a8a", "#8a5a36", "#c0392b", "#4a6fa5"]
+
+
+# ------------------------------------------------------------------ helpers
+def _j(x) -> str:
+    return json.dumps(x, ensure_ascii=False, indent=1)
+
+
+def _ask(prompt: str, model: str, temperature: float = 1.0) -> dict:
+    out = ask(prompt, model, temperature)
+    if not out:
+        raise RuntimeError("Gemini did not answer (writers' room)")
+    return out
+
+
+def assign_voice(bible: dict, ch: dict) -> None:
+    """Every character gets a voice nobody else has (narrator included)."""
+    used = {c.get("voice") for c in bible.get("characters", []) if c is not ch} | {NARRATOR_VOICE}
+    female = puppet.BODY.get(ch.get("spec", {}).get("build", "slim"), {}).get("female", True)
+    pool = FEMALE_VOICES if female else MALE_VOICES
+    if ch.get("voice") and ch["voice"] not in used:
+        return
+    for v in pool:
+        if v not in used:
+            ch["voice"], ch["speed"] = v, 1.0
+            return
+    # pool used up: blend two voices of the same accent into a new one
+    for i, a in enumerate(pool):
+        for b in pool[i + 1:]:
+            if a[0] == b[0] and f"{a},{b}" not in used:
+                ch["voice"], ch["speed"] = f"{a},{b}", 0.96 + 0.02 * (len(used) % 4)
+                return
+
+
+def _fix_character(bible: dict, ch: dict) -> dict:
+    ch["id"] = re.sub(r"[^a-z0-9_]", "", ch.get("id") or ch["name"].lower().replace(" ", "_"))[:30]
+    sp = ch.setdefault("spec", {})
+    sp["name"] = ch["name"]
+    sp["build"] = sp.get("build") if sp.get("build") in puppet.BUILDS else "slim"
+    sp["hair"] = sp.get("hair") if sp.get("hair") in puppet.HAIRS else "bun"
+    sp["outfit"] = sp.get("outfit") if sp.get("outfit") in puppet.OUTFITS else "scrubs"
+    sp["extras"] = [e for e in sp.get("extras", []) if e in puppet.EXTRAS]
+    for k, d in (("skin", "#a0674a"), ("hair_color", "#1c120f"), ("top", "#3d6fa8"), ("bottom", "#2b3a55"), ("shoes", "#333a44")):
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(sp.get(k, ""))):
+            sp[k] = d
+    if not ch.get("color"):
+        ch["color"] = COLORS[len(bible.get("characters", [])) % len(COLORS)]
+    assign_voice(bible, ch)
+    return ch
+
+
+def _fix_set(st: dict) -> dict:
+    st["id"] = re.sub(r"[^a-z0-9_]", "", st.get("id") or st["name"].lower().replace(" ", "_"))[:30]
+    sp = st.setdefault("spec", {})
+    sp["id"] = st["id"]
+    if sp.get("kind") not in ("hospital", "room", "street", "haiti_street", "beach", "car", "park"):
+        sp["kind"] = "room"
+    sp["back"] = [p for p in sp.get("back", []) if p in sets.BACK_PROPS][:4]
+    for side in ("left", "right"):
+        sp[side] = [p for p in sp.get(side, []) if p in sets.SIDE_PROPS][:1]
+    if sp.get("front") not in sets.FRONT_PROPS:
+        sp["front"] = "none"
+    return st
+
+
+MARIE_CHARACTER = {
+    "id": "marie", "name": "Marie Pierre", "role": "Registered nurse, lead character",
+    "spec": dict(puppet.MARIE), "voice": MARIE_VOICE, "speed": 1.0, "color": "#b3202b",
+}
+
+
+# ------------------------------------------------------------------ bible
+def create_bible(model: str) -> dict:
+    out = _ask(f"""You are the showrunner of an animated YouTube drama series.
+{RULES}
+{PUPPET_OPTIONS}
+{SET_OPTIONS}
+
+Create the SHOW BIBLE for "Nurse Marie Pierre". Return JSON:
+{{
+ "hospital": {{"name": "fictional hospital name", "city": "a US city", "unit": "Marie's unit (e.g. 4 West Med-Surg)", "vibe": "1 sentence"}},
+ "marie": {{"hometown": "a real town in Haiti", "backstory": "4-6 sentences: childhood in Haiti, family, why she became a nurse, how she came to the US and to this hospital",
+            "personality": "...", "flaws": "...", "wants": "...", "catchphrases": ["2-3 short lines, can include a Kreyòl word"]}},
+ "characters": [ 6 to 8 main cast members besides Marie: coworkers (charge nurse, rival nurse, best friend at work, a doctor or two,
+                 a manager) and 1-2 from her personal life. Each:
+   {{"id": "snake_case", "name": "...", "role": "...", "personality": "...", "wants": "...", "secret": "...",
+     "relationship_to_marie": "...", "why": "what storylines this character drives",
+     "spec": {{"build": ..., "skin": "#hex", "hair": ..., "hair_color": "#hex", "outfit": ..., "top": "#hex", "bottom": "#hex",
+              "shoes": "#hex", "extras": [...]}} }} ],
+ "sets": [ 8-10 locations the show will use: the nurses' station, break room, a patient room, the manager's office, the parking lot,
+           Marie's apartment, a restaurant or lounge, plus 1-2 in Haiti for flashbacks. Each:
+   {{"id": "snake_case", "name": "...", "why": "...", "ambience": "hospital|office|apartment|restaurant|bar|street|beach|park|car|haiti",
+     "spec": {{...LOCATION LOOK...}} }} ],
+ "threads": [ 5-7 long-running storylines to start the series, each {{"id": "...", "desc": "...", "status": "open", "payoff_hint": "..."}} ],
+ "tone": "2 sentences on the show's voice"
+}}""", model)
+    bible = {"hospital": out["hospital"], "marie": out["marie"], "tone": out.get("tone", ""),
+             "characters": [dict(MARIE_CHARACTER, personality=out["marie"].get("personality", ""),
+                                 why="the lead", wants=out["marie"].get("wants", ""))],
+             "sets": [], "threads": out.get("threads", []), "episodes": [], "season": None,
+             "narrator_voice": NARRATOR_VOICE}
+    for ch in out.get("characters", [])[:9]:
+        if ch.get("id") == "marie":
+            continue
+        bible["characters"].append(_fix_character(bible, dict(ch, introduced=1)))
+    for st in out.get("sets", [])[:12]:
+        bible["sets"].append(_fix_set(dict(st, introduced=1)))
+    return bible
+
+
+def _cast_text(bible: dict) -> str:
+    rows = []
+    for c in bible["characters"]:
+        rows.append({k: c.get(k) for k in ("id", "name", "role", "personality", "wants", "secret", "relationship_to_marie", "status")
+                     if c.get(k)})
+    return _j(rows)
+
+
+def _story_so_far(bible: dict, last: int = 12) -> str:
+    eps = bible.get("episodes", [])
+    older = " ".join(f"Ep{e['n']}: {e.get('logline', '')}" for e in eps[:-last])
+    recent = "\n".join(f"Ep{e['n']} \"{e['title']}\": {e.get('summary', '')}\n  ended on: {e.get('cliffhanger', '')}"
+                       for e in eps[-last:])
+    return (("Earlier: " + older + "\n") if older else "") + (recent or "(no episodes yet - this is the pilot)")
+
+
+# ------------------------------------------------------------------ season plan
+def plan_season(bible: dict, model: str, n_eps: int = 20) -> dict:
+    start = len(bible.get("episodes", [])) + 1
+    out = _ask(f"""You are the showrunner of "Nurse Marie Pierre".
+{RULES}
+SHOW BIBLE (hospital, Marie, tone): {_j({k: bible[k] for k in ('hospital', 'marie', 'tone')})}
+CAST: {_cast_text(bible)}
+OPEN THREADS: {_j(bible.get('threads', []))}
+STORY SO FAR: {_story_so_far(bible)}
+
+Plan the next {n_eps} episodes (episodes {start}-{start + n_eps - 1}; 5 a week, Mon-Fri; every 5th is a Friday with a bigger cliffhanger).
+{"Episode 1 is the PILOT: the narrator introduces Marie (her hometown in Haiti, her backstory, why nursing, how she got to this hospital), introduces the main cast, tells viewers what to expect from the show (work drama, hospital politics, rivalries, friendships, romance, life lessons), then launches the first storyline and ends on a hook." if start == 1 else ""}
+Build 2-3 big arcs across the block with twists planted early and paid off later. Every episode: A-plot (work) + B-plot (personal), a lesson.
+Return JSON: {{"arc": "3-4 sentences", "episodes": [{{"n": number, "title": "short catchy title", "a_plot": "...", "b_plot": "...",
+ "lesson": "...", "plants": "clues/secrets set up for later", "cliffhanger": "...", "new_characters": "only if truly needed, with why",
+ "new_sets": "only if truly needed, with why"}}]}}""", model)
+    eps = [e for e in out.get("episodes", []) if isinstance(e, dict)]
+    for i, e in enumerate(eps):
+        e["n"] = start + i
+    return {"arc": out.get("arc", ""), "episodes": eps}
+
+
+# ------------------------------------------------------------------ episode
+def _plan_for(bible: dict, n: int) -> dict | None:
+    season = bible.get("season") or {}
+    return next((e for e in season.get("episodes", []) if e.get("n") == n), None)
+
+
+def outline_episode(bible: dict, n: int, minutes: float, model: str, weekday: str) -> dict:
+    plan = _plan_for(bible, n) or {}
+    words = int(minutes * WPM)
+    pilot = n == 1
+    out = _ask(f"""You are the head writer of "Nurse Marie Pierre". Outline episode {n} ({weekday}).
+{RULES}
+{PUPPET_OPTIONS}
+{SET_OPTIONS}
+SHOW BIBLE: {_j({k: bible[k] for k in ('hospital', 'marie', 'tone')})}
+CAST (use these ids): {_cast_text(bible)}
+SETS (use these ids): {_j([{k: s.get(k) for k in ('id', 'name')} for s in bible['sets']])}
+OPEN THREADS: {_j([t for t in bible.get('threads', []) if t.get('status') != 'closed'])}
+STORY SO FAR: {_story_so_far(bible)}
+SEASON PLAN FOR THIS EPISODE: {_j(plan) if plan else "(none - continue the story naturally)"}
+
+The episode runs about {minutes:.0f} minutes = about {words} spoken words in total.
+Structure:
+{"1. NO recap (pilot). Start with the narrator's overview of the show: who Marie is, her hometown in Haiti and backstory (use a Haiti set + a flashback), the hospital, the main cast one by one, and what viewers should expect. Then the story begins." if pilot else "1. RECAP: 'Previously on Nurse Marie Pierre...' 3-5 narrator lines summarizing the last episode's key moments and its cliffhanger."}
+2. INTRO: the narrator introduces tonight's episode in 1-2 lines (title + what's at stake).
+3. A cold-open HOOK scene picking up exactly where the last episode ended.
+4. 7-10 scenes total, cutting between the A-plot (work) and B-plot (personal), each in one set with 2-3 characters.
+5. LESSON: narrator (or Marie) states tonight's lesson.
+6. CLIFFHANGER{" (Friday: make it big)" if weekday == "Fri" else ""}, then 'Next time on Nurse Marie Pierre...' tease.
+
+Return JSON:
+{{"title": "...", "logline": "1 sentence", "lesson": "...", "cliffhanger": "...", "next_time": "1 teasing sentence",
+ "recap": ["narrator lines"], "intro": ["narrator lines"],
+ "new_characters": [ only if this episode truly needs someone new: full character objects like the cast (id, name, role, personality,
+                     wants, secret, relationship_to_marie, why, spec) ],
+ "new_sets": [ only if truly needed: {{"id","name","why","ambience","spec"}} ],
+ "scenes": [{{"set": "set id", "time": "day|evening|night", "card": "optional on-screen card like '2 HOURS LATER' or ''",
+             "characters": ["ids on screen, 1-3"], "plot": "A|B|both", "goal": "what happens and what changes",
+             "words": approx spoken words for this scene}}],
+ "thumbnail": {{"text": "2-4 punchy words", "character": "id", "expr": one of {puppet.EXPRS}, "other": "optional second id"}},
+ "youtube": {{"title": "max 70 chars, includes 'Ep. {n}', curiosity-driven, no clickbait lies",
+             "description": "3 short paragraphs teasing the episode (no spoilers of the cliffhanger)",
+             "tags": ["12-18 tags"], "hashtags": ["#NurseMariePierre", "...2 more"]}}
+}}
+Scene words must add up to about {words - 150}.""", model)
+    return out
+
+
+def review_outline(bible: dict, outline: dict, model: str) -> dict:
+    """Continuity editor: fixes anything random, inconsistent or unstageable."""
+    out = ask(f"""You are the continuity editor of "Nurse Marie Pierre".
+{RULES}
+CAST: {_cast_text(bible)}
+SETS: {_j([s['id'] for s in bible['sets']])}
+STORY SO FAR: {_story_so_far(bible, 6)}
+OUTLINE: {_j(outline)}
+
+Check: continuity with the story so far, nothing random (every new character/set has a real story reason and is used),
+the lesson is clear, work drama leads, hook and cliffhanger are strong, nothing the puppets can't do is staged
+(it must be narrated instead), PG-13. Return the corrected outline as JSON with exactly the same structure
+(return it unchanged if it is already good).""", model, 0.4)
+    if isinstance(out, dict) and out.get("scenes"):
+        return out
+    return outline
+
+
+def write_scenes(bible: dict, outline: dict, idx: list[int], model: str, prev_tail: str) -> list[dict]:
+    scenes = [outline["scenes"][i] for i in idx]
+    out = _ask(f"""You write the dialogue for "Nurse Marie Pierre", episode "{outline['title']}".
+{RULES}
+CAST: {_cast_text(bible)}
+EPISODE OUTLINE: {_j({k: outline[k] for k in ('title', 'logline', 'lesson', 'cliffhanger')})}
+ALL SCENES (for context): {_j([{'n': i + 1, 'goal': s.get('goal'), 'set': s.get('set')} for i, s in enumerate(outline['scenes'])])}
+THE STORY JUST BEFORE THESE SCENES: {prev_tail or '(start of the episode)'}
+
+Write scenes {', '.join(str(i + 1) for i in idx)} in full:
+{_j(scenes)}
+
+Each scene is a list of lines. A line:
+ {{"who": "character id or 'narrator'", "text": "what is said (1-3 sentences)",
+  "style": "say|shout|whisper|thought" (thought = inner voice shown as a thought bubble),
+  "expr": one of {puppet.EXPRS}, "pose": one of {puppet.POSES},
+  "to": "character id they speak to (optional)", "sfx": "optional sound: door|phone_ring|text_ping|footsteps|heels|monitor_alarm|pager|overhead_page|slam|slap|gasp|dramatic_sting|crowd_gasp|car_horn|rain|kiss|glass_clink|cash_register|heartbeat"}}
+Rules: real, sharp, funny-when-it-fits dialogue; each character sounds like THEMSELF; subtext and tension; the narrator only
+explains what the animation can't show, sets the scene, or reveals inner context; hit each scene's word count;
+the last scene in this batch must flow into the next one.
+Return JSON: {{"scenes": [{{"n": scene number, "lines": [...]}}]}}""", model)
+    got = {s.get("n"): s.get("lines", []) for s in out.get("scenes", []) if isinstance(s, dict)}
+    return [got.get(i + 1, []) for i in idx]
+
+
+def validate(bible: dict, ep: dict) -> list[str]:
+    ids = {c["id"] for c in bible["characters"]}
+    sids = {s["id"] for s in bible["sets"]}
+    problems = []
+    for k, sc in enumerate(ep["scenes"]):
+        if sc.get("set") not in sids:
+            problems.append(f"scene {k + 1}: unknown set {sc.get('set')}")
+        for ln in sc.get("lines", []):
+            if ln.get("who") not in ids | {NARRATOR}:
+                problems.append(f"scene {k + 1}: unknown speaker {ln.get('who')}")
+    return problems
+
+
+def _clean_line(ln: dict, ids: set, onstage: list) -> dict | None:
+    text = re.sub(r"\s+", " ", str(ln.get("text", ""))).strip()
+    text = re.sub(r"\*+|\[.*?\]|\(.*?\)", "", text).strip()
+    if not text:
+        return None
+    who = ln.get("who") if ln.get("who") in ids | {NARRATOR} else NARRATOR
+    if who != NARRATOR and who not in onstage:
+        onstage.append(who)
+    return {"who": who, "text": text,
+            "style": ln.get("style") if ln.get("style") in ("say", "shout", "whisper", "thought") else "say",
+            "expr": ln.get("expr") if ln.get("expr") in puppet.EXPRS else "neutral",
+            "pose": ln.get("pose") if ln.get("pose") in puppet.POSES else "stand",
+            "to": ln.get("to") if ln.get("to") in ids else None,
+            "sfx": str(ln.get("sfx") or "")[:20]}
+
+
+def write_episode(bible: dict, n: int, minutes: float, model: str, weekday: str = "Mon") -> dict:
+    ol = outline_episode(bible, n, minutes, model, weekday)
+    ol = review_outline(bible, ol, model)
+    # new characters / sets the story needs (must say why)
+    for ch in ol.get("new_characters", []) or []:
+        if isinstance(ch, dict) and ch.get("name") and ch.get("why") and ch.get("spec"):
+            if not any(c["id"] == ch.get("id") for c in bible["characters"]):
+                bible["characters"].append(_fix_character(bible, dict(ch, introduced=n)))
+    for st in ol.get("new_sets", []) or []:
+        if isinstance(st, dict) and st.get("name") and st.get("why") and st.get("spec"):
+            if not any(s["id"] == st.get("id") for s in bible["sets"]):
+                bible["sets"].append(_fix_set(dict(st, introduced=n)))
+    ids = {c["id"] for c in bible["characters"]}
+    sids = {s["id"] for s in bible["sets"]}
+    for sc in ol["scenes"]:
+        if sc.get("set") not in sids:      # closest existing set
+            sc["set"] = bible["sets"][0]["id"]
+    # dialogue in batches of 3 scenes
+    tail = ""
+    k = 0
+    while k < len(ol["scenes"]):
+        idx = list(range(k, min(k + 3, len(ol["scenes"]))))
+        batches = write_scenes(bible, ol, idx, model, tail)
+        for i, lines in zip(idx, batches):
+            onstage = [c for c in ol["scenes"][i].get("characters", []) if c in ids]
+            ol["scenes"][i]["lines"] = [x for x in (_clean_line(l, ids, onstage) for l in lines if isinstance(l, dict)) if x]
+            ol["scenes"][i]["characters"] = onstage[:4]
+            tail = " / ".join(f"{l['who']}: {l['text']}" for l in ol["scenes"][i]["lines"][-6:])
+        k += 3
+    ol["scenes"] = [s for s in ol["scenes"] if s.get("lines")]
+    total = sum(len(l["text"].split()) for s in ol["scenes"] for l in s["lines"])
+    total += sum(len(t.split()) for t in ol.get("recap", []) + ol.get("intro", []))
+    ol["words"], ol["n"] = total, n
+    print(f"[story] Ep{n} \"{ol['title']}\": {len(ol['scenes'])} scenes, {total} words (~{total / WPM:.1f} min)")
+    probs = validate(bible, ol)
+    if probs:
+        print("[story] fixed:", probs)
+    return ol
+
+
+def update_bible(bible: dict, ep: dict, model: str) -> None:
+    """After an episode is made: log it and update threads/characters (continuity)."""
+    script = " ".join(f"{l['who']}: {l['text']}" for s in ep["scenes"] for l in s["lines"])[:24000]
+    out = ask(f"""You keep the continuity notes of "Nurse Marie Pierre".
+CAST: {_cast_text(bible)}
+OPEN THREADS: {_j(bible.get('threads', []))}
+EPISODE {ep['n']} "{ep['title']}" SCRIPT: {script}
+Return JSON: {{"summary": "5-7 sentences of what happened, including who now knows what",
+ "threads": [the full updated list of threads: {{"id","desc","status": "open|closed","payoff_hint"}} - close threads that resolved,
+            add new ones this episode opened],
+ "character_updates": [{{"id": "...", "status": "short current situation of this character (relationships, secrets revealed)"}}]}}""",
+              model, 0.3) or {}
+    bible.setdefault("episodes", []).append({
+        "n": ep["n"], "title": ep["title"], "logline": ep.get("logline", ""), "lesson": ep.get("lesson", ""),
+        "cliffhanger": ep.get("cliffhanger", ""), "summary": out.get("summary", ep.get("logline", ""))})
+    if isinstance(out.get("threads"), list) and out["threads"]:
+        bible["threads"] = out["threads"]
+    for u in out.get("character_updates", []) or []:
+        c = next((c for c in bible["characters"] if c["id"] == u.get("id")), None)
+        if c and u.get("status"):
+            c["status"] = u["status"]
