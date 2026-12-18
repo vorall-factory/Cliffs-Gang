@@ -117,7 +117,7 @@ def run(args) -> int:
     season = bible.get("season") or {}
     if not any(e.get("n") == n for e in season.get("episodes", [])):
         print("[story] planning the next block of episodes...")
-        bible["season"] = story.plan_season(bible, model, 20)
+        bible["season"] = story.plan_season(bible, model, 10)
         write("bible.json", bible)
 
     taken = {h["slot_day"] for h in state["history"]}
@@ -160,6 +160,9 @@ def run(args) -> int:
         yt = google_io.YouTube(YT_SECRET)
         title = (script.get("youtube", {}).get("title") or f"{script['title']} | Nurse Marie Pierre Ep. {n}")[:100]
         meta = {"title": title, "description": description(script, cfg), "tags": yt_tags(script.get("youtube", {}).get("tags", []))}
+        ready = dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=20)
+        if args.publish_now or slot < ready:        # rendering took long: never schedule in the past
+            slot = ready
         pub = slot.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         vid = yt.upload(mp4, meta, pub, category_id="24")          # 24 = Entertainment
         entry = {"n": n, "slot_day": slot.astimezone(tz).date().isoformat(), "video_id": vid, "title": title,
@@ -218,7 +221,7 @@ def main():
         raise SystemExit(run(args))
     except SystemExit:
         raise
-    except Exception as e:
+    except Exception:
         err = traceback.format_exc()
         print(err)
         try:

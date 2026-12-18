@@ -113,6 +113,7 @@ def assign_voice(bible: dict, ch: dict) -> None:
 
 
 def _fix_character(bible: dict, ch: dict) -> dict:
+    ch["name"] = str(ch.get("name") or ch.get("id") or "Nurse").strip()
     ch["id"] = re.sub(r"[^a-z0-9_]", "", ch.get("id") or ch["name"].lower().replace(" ", "_"))[:30]
     sp = ch.setdefault("spec", {})
     sp["name"] = ch["name"]
@@ -130,6 +131,10 @@ def _fix_character(bible: dict, ch: dict) -> dict:
 
 
 def _fix_set(st: dict) -> dict:
+    st["name"] = str(st.get("name") or st.get("id") or "Hospital hallway").strip()
+    st.setdefault("ambience", "hospital")
+    if st["ambience"] not in ("hospital", "office", "apartment", "restaurant", "bar", "street", "beach", "park", "car", "haiti", "quiet"):
+        st["ambience"] = "hospital"
     st["id"] = re.sub(r"[^a-z0-9_]", "", st.get("id") or st["name"].lower().replace(" ", "_"))[:30]
     sp = st.setdefault("spec", {})
     sp["id"] = st["id"]
@@ -181,16 +186,20 @@ Create the SHOW BIBLE for "Nurse Marie Pierre". Return JSON:
 }}""", model)
     if show:
         out["hospital"].update({"name": show.get("hospital"), "city": show.get("city"), "unit": show.get("unit")})
+    out.setdefault("hospital", {})
+    out.setdefault("marie", {})
     bible = {"hospital": out["hospital"], "marie": out["marie"], "tone": out.get("tone", ""),
              "characters": [dict(MARIE_CHARACTER, personality=out["marie"].get("personality", ""),
                                  why="the lead", wants=out["marie"].get("wants", ""))],
              "sets": [], "threads": out.get("threads", []), "episodes": [], "season": None,
              "narrator_voice": NARRATOR_VOICE}
     for ch in out.get("characters", [])[:9]:
-        if ch.get("id") == "marie":
+        if not isinstance(ch, dict) or ch.get("id") == "marie" or not (ch.get("name") or ch.get("id")):
             continue
         bible["characters"].append(_fix_character(bible, dict(ch, introduced=1)))
     for st in out.get("sets", [])[:12]:
+        if not isinstance(st, dict) or not isinstance(st.get("spec"), dict):
+            continue
         bible["sets"].append(_fix_set(dict(st, introduced=1)))
     return bible
 
@@ -294,8 +303,8 @@ Check: continuity with the story so far, nothing random (every new character/set
 the lesson is clear, work drama leads, hook and cliffhanger are strong, nothing the puppets can't do is staged
 (it must be narrated instead), PG-13. Return the corrected outline as JSON with exactly the same structure
 (return it unchanged if it is already good).""", model, 0.4)
-    if isinstance(out, dict) and out.get("scenes"):
-        return out
+    if isinstance(out, dict) and isinstance(out.get("scenes"), list) and out["scenes"]:
+        return {**outline, **{k: v for k, v in out.items() if v}}     # keep anything the editor dropped
     return outline
 
 
@@ -355,7 +364,11 @@ def _clean_line(ln: dict, ids: set, onstage: list) -> dict | None:
 
 def write_episode(bible: dict, n: int, minutes: float, model: str, weekday: str = "Mon") -> dict:
     ol = outline_episode(bible, n, minutes, model, weekday)
+    if not isinstance(ol.get("scenes"), list) or not ol["scenes"]:
+        raise RuntimeError("the writer returned no scenes")
+    ol.setdefault("title", f"Episode {n}")
     ol = review_outline(bible, ol, model)
+    ol["scenes"] = [sc for sc in ol["scenes"] if isinstance(sc, dict)]
     # new characters / sets the story needs (must say why)
     for ch in ol.get("new_characters", []) or []:
         if isinstance(ch, dict) and ch.get("name") and ch.get("why") and ch.get("spec"):
@@ -383,6 +396,10 @@ def write_episode(bible: dict, n: int, minutes: float, model: str, weekday: str 
             tail = " / ".join(f"{l['who']}: {l['text']}" for l in ol["scenes"][i]["lines"][-6:])
         k += 3
     ol["scenes"] = [s for s in ol["scenes"] if s.get("lines")]
+    if not ol["scenes"]:
+        raise RuntimeError("the writer returned no dialogue")
+    for k in ("recap", "intro"):
+        ol[k] = [str(x) for x in (ol.get(k) or []) if str(x).strip()]
     total = sum(len(l["text"].split()) for s in ol["scenes"] for l in s["lines"])
     total += sum(len(t.split()) for t in ol.get("recap", []) + ol.get("intro", []))
     ol["words"], ol["n"] = total, n

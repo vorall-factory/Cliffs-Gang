@@ -350,10 +350,11 @@ class Episode:
 
     # -- video
     def _bg(self, set_id, time):
-        if set_id is None:
+        if set_id is None or set_id not in self.sets:
             return np.full((H, W, 3), (14, 16, 28), np.uint8), None
         st = self.sets[set_id]
         spec = dict(st["spec"], time=time)
+        spec.setdefault("id", set_id)
         return sets.render(spec, self.hospital)
 
     def _positions(self, chars, kind):
@@ -491,8 +492,11 @@ def thumbnail(script: dict, bible: dict, out_jpg: str):
     chars = {c["id"]: c for c in bible["characters"]}
     th = script.get("thumbnail", {}) or {}
     sc = script["scenes"][len(script["scenes"]) // 2] if script["scenes"] else None
-    st = next((s for s in bible["sets"] if sc and s["id"] == sc["set"]), bible["sets"][0])
-    bg, _ = sets.render(dict(st["spec"], time=sc.get("time", "night") if sc else "night"), bible["hospital"].get("name", ""))
+    st = next((s for s in bible["sets"] if sc and s["id"] == sc.get("set")), bible["sets"][0] if bible["sets"] else None)
+    if st:
+        bg, _ = sets.render(dict(st["spec"], time=sc.get("time", "night") if sc else "night"), bible.get("hospital", {}).get("name", ""))
+    else:
+        bg = np.full((1080, 1920, 3), (40, 30, 50), np.uint8)
     img = Image.fromarray(bg).filter(ImageFilter.GaussianBlur(4)).resize((1280, 720))
     arr = np.asarray(img).copy()
     vignette_dim(arr, 0.25)

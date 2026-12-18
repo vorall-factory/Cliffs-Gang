@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 import random
+import re
 from functools import lru_cache
 
 import cairocffi as cairo
@@ -35,9 +36,12 @@ OX, OY = 450, 90
 
 # ------------------------------------------------------------------ helpers
 def hx(h: str, a: float = 1.0):
-    h = h.lstrip("#")
+    """'#rrggbb' -> (r, g, b, a). Anything invalid (e.g. 'light blue' from the writer) -> neutral grey."""
+    h = str(h or "").strip().lstrip("#")
     if len(h) == 3:
         h = "".join(c * 2 for c in h)
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", h):
+        h = "8a8a8a"
     return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)) + (a,)
 
 
