@@ -250,7 +250,7 @@ def _plan_for(bible: dict, n: int) -> dict | None:
 
 def outline_episode(bible: dict, n: int, minutes: float, model: str, weekday: str) -> dict:
     plan = _plan_for(bible, n) or {}
-    words = int(minutes * WPM)
+    words = int(minutes * WPM * 1.2)      # writers come in ~20% short; aim high so episodes land near target
     pilot = n == 1
     out = _ask(f"""You are the head writer of "Nurse Marie Pierre". Outline episode {n} ({weekday}).
 {RULES}
@@ -268,7 +268,7 @@ Structure:
 {"1. NO recap (pilot). Start with the narrator's overview of the show: who Marie is, her hometown in Haiti and backstory (use a Haiti set + a flashback), the hospital, the main cast one by one, and what viewers should expect. Then the story begins." if pilot else "1. RECAP: 'Previously on Nurse Marie Pierre...' 3-5 narrator lines summarizing the last episode's key moments and its cliffhanger."}
 2. INTRO: the narrator introduces tonight's episode in 1-2 lines (title + what's at stake).
 3. A cold-open HOOK scene picking up exactly where the last episode ended.
-4. 7-10 scenes total, cutting between the A-plot (work) and B-plot (personal), each in one set with 2-3 characters.
+4. 10-13 scenes total, cutting between the A-plot (work) and B-plot (personal), each in one set with 2-3 characters.
 5. LESSON: narrator (or Marie) states tonight's lesson.
 6. CLIFFHANGER{" (Friday: make it big)" if weekday == "Fri" else ""}, then 'Next time on Nurse Marie Pierre...' tease.
 
