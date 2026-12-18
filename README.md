@@ -23,6 +23,6 @@ Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, DRIVE_REFRESH_TOKEN, GEMINI_API
 YT_REFRESH_TOKEN (the Nurse Marie Pierre channel; scopes youtube.upload, youtube, youtube.force-ssl).
 
 ## Comment replies
-`.github/workflows/comments.yml` runs twice a day (9:23 AM and 9:53 PM New York) and runs `python -m engine.comments`.
+`.github/workflows/comments.yml` runs Mon, Wed and Fri at 9:53 PM New York and runs `python -m engine.comments`.
 It replies as the show's team, never reveals unaired story, and never answers health questions (those are emailed to you).
 Run it by hand with **preview** ticked to see the replies without posting. Its memory is `comments.json` in the Drive folder.

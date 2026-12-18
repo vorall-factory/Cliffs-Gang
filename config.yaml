@@ -20,5 +20,5 @@ alert_email: "jimmy@voralltech.com"
 drive_folder: "Nurse Marie Pierre"   # created in My Drive: state, bible, optional sounds/
 fps: 24
 comments:
-  max_per_run: 40        # replies per run (runs twice a day)
+  max_per_run: 60        # replies per run (runs Mon, Wed, Fri)
   backlog_months: 6

@@ -2,8 +2,7 @@ name: Nurse Marie Pierre comments
 
 on:
   schedule:
-    - cron: "23 14 * * *"   # 9:23 AM New York (winter)
-    - cron: "53 2 * * *"    # 9:53 PM New York: right after the 7 PM episode
+    - cron: "53 2 * * 2,4,6"   # Mon, Wed, Fri 9:53 PM New York (UTC is already the next day)
   workflow_dispatch:
     inputs:
       preview:
