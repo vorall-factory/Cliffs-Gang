@@ -18,6 +18,9 @@ schedule:   # OWNER RULE: new video EVERY DAY, 7 days a week, 5:00 AM New York -
 # OWNER RULE - TAGS: 400-450 characters of tags on every episode, all about the show; these fill the space
 tag_fill: ["nurse marie pierre", "hospital drama", "nurse story", "animated series", "animated drama", "nurse life", "nursing", "workplace drama", "drama series", "cartoon series", "hospital story", "nurse drama", "haitian nurse", "brooklyn", "story time", "medical drama", "nurse animation", "new episode", "daily drama series", "nurse marie", "nurses", "hospital life", "nurse stories", "night shift nurse", "nurse vlog story", "workplace romance", "office drama", "cartoon drama", "animated story", "drama cartoon", "nursing school", "nurse humor", "hospital romance"]
 
+# OWNER RULE - ADS & MID-ROLLS: the bot does NOT handle monetization, ads or mid-roll ads, and never tries to
+# (YouTube's upload API can't set them). The owner sets them manually in YouTube Studio when needed
+# (Settings > Upload defaults > Monetization, or per video). Nothing for the bot to do here.
 gemini_model: "gemini-flash-latest"
 alert_email: "jimmy@voralltech.com"
 drive_folder: "Nurse Marie Pierre"   # created in My Drive: state, bible, optional sounds/
