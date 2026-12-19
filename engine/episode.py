@@ -535,7 +535,11 @@ class Episode:
                      start=ln["start"] - 3.3, card_text="")      # start offset: no lower-third, no entry slide
         kind = b["kind"]
         if ln and ln.get("moment") and ln["start"] - 0.2 <= t <= ln["end"] + 0.3:
-            return self._moment_frame(t, b, ln)
+            try:
+                return self._moment_frame(t, b, ln)
+            except Exception as e:               # a picture that fails to draw never stops the episode
+                print(f"[moments] '{ln['moment']}' could not be drawn ({e}) - showing the scene instead")
+                ln["moment"] = None                  # don't try this picture again for the rest of the line
         bg, fg = self._bg(b["set"], b["time"], b.get("hour"), b.get("minute"))
         f = bg.copy()
         lt = t - b["start"]
