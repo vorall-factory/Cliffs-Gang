@@ -20,8 +20,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from . import puppet, sets, sound, voices
-from .story import NARRATOR
+from . import moments, puppet, sets, sound, voices
+from .story import NARRATOR, parse_clock
 
 W, H = 1920, 1080
 SR = voices.SR
@@ -328,14 +328,24 @@ class Episode:
         end = start + len(a) / SR
         ev = dict(ln, kind="line", start=start, end=end, words=[(w, start + s, start + e) for w, s, e in words],
                   mouth=voices.mouth_track(a, self.fps), block=block)
+        # OWNER RULE: show what is narrated - the writer's "moment", or one found from the words
+        mom = ln.get("moment") if ln.get("moment") in moments.MOMENTS else None
         if ln["who"] == NARRATOR:
-            ev["show_set"], ev["show_chars"] = self._show_for(ln, block)
+            if not mom and not (isinstance(ln.get("show"), dict) and ln["show"].get("set") in self.sets):
+                mom = moments.pick_moment(ln["text"])
+            if not mom:
+                ev["show_set"], ev["show_chars"] = self._show_for(ln, block)
+        if mom:
+            ev["moment"] = mom
+            if not ln.get("sfx"):
+                self.audio_parts.append((max(0.0, start - 0.1), sound.sfx(moments.sound_for(mom), len(self.events)), 0.55))
         self.events.append(ev)
         self.t = end + (NGAP if ln["who"] == NARRATOR else GAP)
         return ev
 
-    def _block(self, kind, set_id=None, time="day", chars=(), **kw):
-        b = dict(kind=kind, set=set_id, time=time, chars=list(chars), start=self.t, **kw)
+    def _block(self, kind, set_id=None, time="day", chars=(), clock=None, **kw):
+        hm = parse_clock(clock) or {"night": (2, 40), "evening": (19, 0)}.get(time, (10, 0))
+        b = dict(kind=kind, set=set_id, time=time, chars=list(chars), start=self.t, hour=hm[0], minute=hm[1], **kw)
         self.scenes.append(b)
         return b
 
@@ -363,22 +373,24 @@ class Episode:
             self.t += 1.6
             for line in s["recap"]:
                 item = line if isinstance(line, dict) else {"text": str(line)}
-                self._line({"who": NARRATOR, "text": item["text"], "show": item.get("show")}, b)
+                self._line({"who": NARRATOR, "text": item["text"], "show": item.get("show"), "moment": item.get("moment")}, b)
             self._close(b)
         # 3. tonight's intro
         b = self._block("intro", first_set, s["scenes"][0].get("time", "day") if s["scenes"] else "day", first_chars,
+                        clock=s["scenes"][0].get("clock") if s["scenes"] else None,
                         card=(s["title"], f"Episode {s['n']}"), live=True,
                         ambience=self.sets.get(first_set, {}).get("ambience", "hospital"))
         self.audio_parts.append((self.t, sound.sfx("dramatic_sting"), 0.45))
         self.t += 2.2
         for line in s.get("intro", []):
             item = line if isinstance(line, dict) else {"text": str(line)}
-            self._line({"who": NARRATOR, "text": item["text"], "show": item.get("show")}, b)
+            self._line({"who": NARRATOR, "text": item["text"], "show": item.get("show"), "moment": item.get("moment")}, b)
         self._close(b)
         # 4. scenes
         for i, sc in enumerate(s["scenes"]):
             st = self.sets.get(sc["set"]) or next(iter(self.sets.values()))
             b = self._block("scene", st["id"], sc.get("time", "day"), [c for c in sc.get("characters", []) if c in self.chars],
+                            clock=sc.get("clock"),
                             title=st.get("name", ""), card_text=sc.get("card", ""), ambience=st.get("ambience", "hospital"),
                             live=True)
             self.audio_parts.append((self.t, sound.sfx("whoosh", i), 0.45))
@@ -405,6 +417,7 @@ class Episode:
         if s.get("lesson"):
             lset = last.get("set", first_set)
             b = self._block("lesson", lset, last.get("time", "night"), last_chars, card=("Tonight's lesson", ""), live=True,
+                            clock=last.get("clock"),
                             ambience=self.sets.get(lset, {}).get("ambience", "hospital"))
             self.t += 1.0
             said = " ".join(l["text"].lower() for l in s["scenes"][-1]["lines"][-6:]) if s["scenes"] else ""
@@ -452,11 +465,13 @@ class Episode:
             w.writeframes((np.clip(mix, -1, 1) * 32767).astype(np.int16).tobytes())
 
     # -- video
-    def _bg(self, set_id, time):
+    def _bg(self, set_id, time, hour=None, minute=None):
         if set_id is None or set_id not in self.sets:
             return np.full((H, W, 3), (14, 16, 28), np.uint8), None
         st = self.sets[set_id]
         spec = dict(st["spec"], time=time)
+        if hour is not None:                       # the wall clock shows the story time
+            spec.update(hour=int(hour), minute=int(minute or 0) // 5 * 5)
         spec.setdefault("id", set_id)
         return sets.render(spec, self.hospital)
 
@@ -491,12 +506,31 @@ class Episode:
         if p.wait() != 0:
             raise RuntimeError("ffmpeg failed")
 
+    def _moment_frame(self, t: float, b: dict, ln: dict) -> np.ndarray:
+        """Full-screen moment (engine/moments.py) while the narrator describes it, with a slow push-in."""
+        marie = self.chars.get("marie", {}).get("spec", {})
+        k = abs(hash(ln["text"])) % 997
+        opts = {"time": b.get("time", "day"), "hour": b.get("hour", 10), "minute": b.get("minute", 0),
+                "skin": moments.SKINS[k % len(moments.SKINS)] if ln["moment"] in ("patient_bed", "iv_drip", "stretcher") else marie.get("skin", "#7a4a2e"),
+                "scrubs": marie.get("top", "#1f2b4d"), "text": ln["text"] if ln.get("who") != NARRATOR else "",
+                "caller": ln.get("caller"), "seed": k, "hospital": (self.hospital or "").upper()}
+        lt = max(0.0, t - ln["start"] + 0.2)
+        f = moments.render(ln["moment"], lt, opts)
+        z = 1.0 + 0.04 * min(1.0, lt / 6.0)
+        M = np.float32([[z, 0, W / 2 - W / 2 * z], [0, z, H / 2 - H / 2 * z]])
+        f = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        if b["kind"] == "scene":
+            paste(f, show_bug(self.s["n"]), 30, 26)
+        return f
+
     def frame(self, t: float, b: dict, ln: dict | None) -> np.ndarray:
         if ln and ln.get("show_set") and ln["start"] - 0.2 <= t <= ln["end"] + 0.3 and ln["show_set"] in self.sets:
             b = dict(b, set=ln["show_set"], chars=ln.get("show_chars") or [], live=True, title=self.sets[ln["show_set"]].get("name", ""),
                      start=ln["start"] - 3.3, card_text="")      # start offset: no lower-third, no entry slide
         kind = b["kind"]
-        bg, fg = self._bg(b["set"], b["time"])
+        if ln and ln.get("moment") and ln["start"] - 0.2 <= t <= ln["end"] + 0.3:
+            return self._moment_frame(t, b, ln)
+        bg, fg = self._bg(b["set"], b["time"], b.get("hour"), b.get("minute"))
         f = bg.copy()
         lt = t - b["start"]
         speaker = ln["who"] if ln else None
@@ -555,7 +589,9 @@ class Episode:
         if kind == "scene":
             paste(f, show_bug(self.s["n"]), 30, 26)
             if lt < 3.2:
-                lt3 = lower_third(b.get("title", ""), {"night": "Night", "evening": "Evening"}.get(b["time"], "Day") +
+                hh = b.get("hour", 10)
+                clock_txt = f"{(hh % 12) or 12}:{b.get('minute', 0):02d} {'AM' if hh < 12 else 'PM'} · "
+                lt3 = lower_third(b.get("title", ""), clock_txt + {"night": "Night", "evening": "Evening"}.get(b["time"], "Day") +
                                   (" · " + self.hospital if self.sets[b["set"]]["spec"].get("kind") == "hospital" else ""))
                 paste(f, lt3, 0 if lt > 0.3 else -lt3.shape[1] * (1 - lt / 0.3), 860)
             if b.get("card_text") and 0.2 < lt < 2.6:

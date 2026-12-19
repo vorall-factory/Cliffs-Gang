@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import puppet, sets
+from . import moments, puppet, sets
 from .gemini import ask
 
 WPM = 150                       # Kokoro speaks ~150 words a minute
@@ -50,6 +50,20 @@ RULES = """SHOW RULES (from the owner, always follow):
   arms, hands on hip, shrug, phone call, hands up, wave), enter and leave. Anything else (running,
   a code blue, a kiss, a slap, a fall, driving, a long shift, travel) is told by the NARRATOR over
   the scene with a sound effect and/or an on-screen card. Never stage what the puppets can't do.
+- SHOW WHAT IS NARRATED (owner rule): when a line talks about something happening, the screen must
+  show it. Give that line a "moment" (a full-screen picture drawn in code, with motion and sound):
+  a patient in the room -> patient_bed; an IV -> iv_drip; a monitor/vitals -> heart_monitor; an alarm or
+  a crash -> monitor_alarm; a code -> code_blue; a stretcher -> stretcher; rushing down the hall ->
+  hallway; an ambulance -> ambulance; driving -> driving or car_inside; the subway -> subway; a call ->
+  phone_call; a text -> phone_text; time passing -> clock; charting/paperwork -> charting; meds -> meds;
+  a break -> coffee; sleeping -> sleeping; rain -> rain_street; the elevator -> elevator; family waiting
+  -> waiting_room; a dinner date -> restaurant; a kiss or romance -> heart; outside the hospital ->
+  hospital_outside. Every action the narrator describes gets the moment that shows it.
+- SENSE OF TIME (owner rule): every scene has a story clock ("clock": "HH:MM", 24-hour). The clock moves
+  forward through the episode and matches what is said: a graveyard/night shift is between 23:00 and
+  07:00 (dark outside, night lighting), a day shift 07:00-19:00, mornings are morning, evenings are
+  evening. Never call it the middle of the night in a daytime scene or the reverse. Cards like
+  "2 HOURS LATER" move the clock by that much.
 - NARRATOR is used when needed: the recap, introducing tonight's episode, transitions, actions,
   inner context, and the lesson. Characters speak their own lines.
 - NOTHING RANDOM: every new character, location or storyline must serve the current episode or the
@@ -298,12 +312,12 @@ Structure:
 
 Return JSON:
 {{"title": "...", "logline": "1 sentence", "lesson": "...", "cliffhanger": "...", "next_time": "1 teasing sentence",
- "recap": [{{"text": "narrator line", "show": {{"set": "set id", "characters": ["ids"]}}}}],
- "intro": [{{"text": "narrator line", "show": {{"set": "set id", "characters": ["ids"]}}}}],
+ "recap": [{{"text": "narrator line", "show": {{"set": "set id", "characters": ["ids"]}}, "moment": "optional, one of {moments.NAMES}"}}],
+ "intro": [{{"text": "narrator line", "show": {{"set": "set id", "characters": ["ids"]}}, "moment": "optional, one of {moments.NAMES}"}}],
  "new_characters": [ only if this episode truly needs someone new: full character objects like the cast (id, name, gender, age, role, personality,
                      wants, secret, relationship_to_marie, why, spec) ],
  "new_sets": [ only if truly needed: {{"id","name","why","ambience","spec"}} ],
- "scenes": [{{"set": "set id", "time": "day|evening|night", "card": "optional on-screen card like '2 HOURS LATER' or ''",
+ "scenes": [{{"set": "set id", "clock": "HH:MM story time, 24-hour (must match the shift and what is said)", "time": "day|evening|night", "card": "optional on-screen card like '2 HOURS LATER' or ''",
              "characters": ["ids on screen, 1-3"], "plot": "A|B|both", "goal": "what happens and what changes",
              "words": approx spoken words for this scene}}],
  "thumbnail": {{"text": "2-4 punchy words", "character": "id", "expr": one of {puppet.EXPRS}, "other": "optional second id"}},
@@ -335,6 +349,7 @@ the lesson is clear, work drama leads, hook and cliffhanger are strong, nothing 
 
 def write_scenes(bible: dict, outline: dict, idx: list[int], model: str, prev_tail: str) -> list[dict]:
     scenes = [outline["scenes"][i] for i in idx]
+    clock_note = "; ".join(f"scene {i + 1} at {outline['scenes'][i].get('clock', '?')}" for i in idx)
     out = _ask(f"""You write the dialogue for "Nurse Marie Pierre", episode "{outline['title']}".
 {RULES}
 CAST: {_cast_text(bible)}
@@ -342,7 +357,7 @@ EPISODE OUTLINE: {_j({k: outline[k] for k in ('title', 'logline', 'lesson', 'cli
 ALL SCENES (for context): {_j([{'n': i + 1, 'goal': s.get('goal'), 'set': s.get('set')} for i, s in enumerate(outline['scenes'])])}
 THE STORY JUST BEFORE THESE SCENES: {prev_tail or '(start of the episode)'}
 
-Write scenes {', '.join(str(i + 1) for i in idx)} in full:
+Write scenes {', '.join(str(i + 1) for i in idx)} in full (keep each scene's clock):
 {_j(scenes)}
 
 Each scene is a list of lines. For NARRATOR lines, add "show": {{"set": "set id", "characters": ["ids"]}} whenever the
@@ -351,9 +366,14 @@ narration talks about a place or person that is not already on screen, so the pi
  {{"who": "character id or 'narrator'", "text": "what is said (1-3 sentences)",
   "style": "say|shout|whisper|thought" (thought = inner voice shown as a thought bubble),
   "expr": one of {puppet.EXPRS}, "pose": one of {puppet.POSES},
+  "moment": "for a line that describes something happening, what the screen shows (owner rule, see SHOW WHAT IS
+             NARRATED): one of {moments.NAMES} - narrator lines mostly; leave empty for normal dialogue",
+  "caller": "for phone_call / phone_text moments: the name on the phone screen (optional)",
   "to": "character id they speak to (optional)", "sfx": "optional sound: door|phone_ring|text_ping|footsteps|heels|monitor_alarm|pager|overhead_page|slam|slap|gasp|dramatic_sting|crowd_gasp|car_horn|rain|kiss|glass_clink|cash_register|heartbeat"}}
 Rules: real, sharp, funny-when-it-fits dialogue; each character sounds like THEMSELF; subtext and tension; the narrator only
-explains what the animation can't show, sets the scene, or reveals inner context; hit each scene's word count;
+explains what the animation can't show, sets the scene, or reveals inner context - and every action it describes gets
+a "moment" so the viewer SEES it; times of day said in the lines must match the scene's clock ({clock_note});
+hit each scene's word count;
 the last scene in this batch must flow into the next one.
 Return JSON: {{"scenes": [{{"n": scene number, "lines": [...]}}]}}""", model)
     got = {s.get("n"): s.get("lines", []) for s in out.get("scenes", []) if isinstance(s, dict)}
@@ -373,6 +393,80 @@ def validate(bible: dict, ep: dict) -> list[str]:
     return problems
 
 
+# ---------------------------------------------------------------- OWNER RULE: sense of time
+# Every scene gets a story clock (HH:MM). What the lines SAY wins: "3 a.m.", "midnight", "graveyard shift",
+# "the next morning"... set or correct the clock, so a night-shift scene is never drawn in daylight.
+# The clock moves forward from scene to scene; the set's wall clock, windows, sky and lighting follow it.
+_SAID_NIGHT = r"graveyard|overnight|night shift|middle of the night|nightshift|after midnight|3 ?a\.?m|dead of night|night nurse"
+_SAID_MORNING = r"next morning|this morning|in the morning|sunrise|dawn|breakfast|morning shift|day shift started|7 ?a\.?m"
+_SAID_AFTERNOON = r"this afternoon|in the afternoon|midday"
+_SAID_EVENING = r"this evening|in the evening|sunset|dinner date|after work"
+
+
+def parse_clock(v) -> tuple[int, int] | None:
+    m = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?", str(v or ""), re.I)
+    if not m:
+        return None
+    h, mi, ap = int(m.group(1)), int(m.group(2) or 0), (m.group(3) or "").lower().replace(".", "")
+    if ap == "pm" and h < 12:
+        h += 12
+    if ap == "am" and h == 12:
+        h = 0
+    return (h, mi) if 0 <= h < 24 and 0 <= mi < 60 else None
+
+
+def time_of_day(h: int) -> str:
+    return "night" if (h >= 21 or h < 6) else ("evening" if h >= 17 else "day")
+
+
+def _said_time(text: str) -> tuple[int, int] | None:
+    """A clock time the lines state outright: '3 a.m.', '7:15 pm', 'midnight', 'noon'."""
+    m = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)", text, re.I)
+    if m:
+        return parse_clock(m.group(0))
+    if re.search(r"\bmidnight\b", text, re.I):
+        return (0, 0)
+    if re.search(r"\bnoon\b", text, re.I):
+        return (12, 0)
+    return None
+
+
+def _fits(h: int, rx_kind: str) -> bool:
+    return {"night": h >= 23 or h < 7, "morning": 6 <= h < 11, "afternoon": 11 <= h < 17, "evening": 17 <= h < 23}[rx_kind]
+
+
+def fix_story_time(scenes: list[dict]) -> None:
+    prev = None
+    for sc in scenes:
+        text = " ".join(str(l.get("text", "")) for l in sc.get("lines", []))
+        clock = parse_clock(sc.get("clock"))
+        card = str(sc.get("card") or "")
+        if clock is None and prev:                                  # no clock: continue from the last scene
+            add = 25
+            m = re.search(r"(\d+|an?|one|two|three|four|five|six)\s+(hour|minute)s?\s+later", card + " " + text, re.I)
+            if m:
+                n = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}.get(m.group(1).lower(), None)
+                n = n if n is not None else int(m.group(1))
+                add = n * (60 if m.group(2).lower() == "hour" else 1)
+            tot = (prev[0] * 60 + prev[1] + add) % (24 * 60)
+            clock = (tot // 60, tot % 60)
+        said = _said_time(text)
+        if said:                                                    # the lines say the time outright
+            clock = said
+        else:
+            for kind, rx, default in (("night", _SAID_NIGHT, (2, 40)), ("morning", _SAID_MORNING, (7, 30)),
+                                      ("afternoon", _SAID_AFTERNOON, (14, 0)), ("evening", _SAID_EVENING, (19, 0))):
+                if re.search(rx, text + " " + card, re.I):
+                    if clock is None or not _fits(clock[0], kind):
+                        print(f"[time] scene at {sc.get('clock')} says '{kind}' - clock set to {default[0]:02d}:{default[1]:02d}")
+                        clock = default
+                    break
+        clock = clock or (8, 0)
+        sc["clock"] = f"{clock[0]:02d}:{clock[1]:02d}"
+        sc["time"] = time_of_day(clock[0])
+        prev = clock
+
+
 def _clean_line(ln: dict, ids: set, onstage: list) -> dict | None:
     text = re.sub(r"\s+", " ", str(ln.get("text", ""))).strip()
     text = re.sub(r"\*+|\[.*?\]|\(.*?\)", "", text).strip()
@@ -387,6 +481,8 @@ def _clean_line(ln: dict, ids: set, onstage: list) -> dict | None:
             "pose": ln.get("pose") if ln.get("pose") in puppet.POSES else "stand",
             "to": ln.get("to") if ln.get("to") in ids else None,
             "show": ln.get("show") if who == NARRATOR and isinstance(ln.get("show"), dict) else None,
+            "moment": ln.get("moment") if ln.get("moment") in moments.MOMENTS else None,
+            "caller": str(ln.get("caller") or "")[:40] or None,
             "sfx": str(ln.get("sfx") or "")[:20]}
 
 
@@ -426,11 +522,13 @@ def write_episode(bible: dict, n: int, minutes: float, model: str, weekday: str 
     ol["scenes"] = [s for s in ol["scenes"] if s.get("lines")]
     if not ol["scenes"]:
         raise RuntimeError("the writer returned no dialogue")
+    fix_story_time(ol["scenes"])                 # OWNER RULE: the picture's time follows the narrated time
     for k in ("recap", "intro"):                 # narrator lines: text + optional "show"
         items = []
         for x in ol.get(k) or []:
             if isinstance(x, dict) and str(x.get("text", "")).strip():
-                items.append({"text": str(x["text"]).strip(), "show": x.get("show") if isinstance(x.get("show"), dict) else None})
+                items.append({"text": str(x["text"]).strip(), "show": x.get("show") if isinstance(x.get("show"), dict) else None,
+                              "moment": x.get("moment") if x.get("moment") in moments.MOMENTS else None})
             elif isinstance(x, str) and x.strip():
                 items.append({"text": x.strip(), "show": None})
         ol[k] = items

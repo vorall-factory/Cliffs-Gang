@@ -37,3 +37,17 @@
 - Hospital: St. Celestine Memorial Hospital ("St. Celestine"), Brooklyn, New York. Marie works on 4 West Med-Surg.
 - No Haiti locations on screen, ever. Marie lives in Brooklyn; her Haitian background is told by the narrator over US scenes.
 - Narration plays over the actual scene (location + characters), voice only - no caption box.
+- SCHEDULE (owner rule): a new episode EVERY DAY, 7 days a week, at 5:00 AM New York (Short ~2 h later). Locked in engine/main.py.
+- SHOW WHAT IS NARRATED (owner rule): when the narration (or a line) describes something happening, the screen must show it,
+  drawn in code with motion and sound (engine/moments.py): a patient in the room -> a patient lying in a hospital bed with a monitor
+  and IV; an IV -> the IV bag dripping into an arm; vitals -> the heart monitor; an alarm/crash -> the monitor flashing red; a code ->
+  red lights and a crash cart rushing; a stretcher; rushing down the hall; an ambulance; driving -> a car on the road (headlights at
+  night) or hands on the wheel; the subway; a phone call; a text (the messages appear on the phone); time passing -> a clock racing;
+  charting; meds; coffee/break; sleeping; rain; the elevator; family in the waiting room; a dinner date; a romantic moment.
+  The writer picks the "moment" for each such line; if it forgets, the engine finds it from the words. The bot must keep adding
+  new moments in code whenever the story needs a picture it doesn't have yet - never leave an action without a picture.
+- SENSE OF TIME (owner rule): every scene has a story clock (HH:MM). The clock moves forward through the episode and always
+  matches what is said: a graveyard/night shift is 23:00-07:00 (dark windows, night sky, night lighting), mornings are morning,
+  evenings are evening. If a line says "3 a.m.", "midnight", "graveyard shift" or "the next morning", the clock follows it
+  (engine/story.py fix_story_time). Wall clocks, windows, skies, car dashboards and the on-screen time all show the story time.
+

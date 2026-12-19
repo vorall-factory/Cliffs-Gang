@@ -257,6 +257,68 @@ def _sfx(name: str, seed: int = 0) -> np.ndarray:
         for k in range(4):
             place(out, b, k * 0.8); place(out, b * 0.7, k * 0.8 + 0.22)
         return out
+    # ---- sounds for the story moments (engine/moments.py): the picture and the sound follow the narration
+    if name == "monitor_beep":
+        out = np.zeros(int(3.0 * SR), np.float32)
+        for k in range(4):
+            place(out, tone(1046, 0.09, 0.12, "sine"), k * 0.8)
+        return out
+    if name == "drip":
+        out = np.zeros(int(3.0 * SR), np.float32)
+        for k in range(4):
+            place(out, (tone(1400, 0.05, 0.10, "sine") * np.linspace(1, 0.2, int(0.05 * SR))).astype(np.float32), 0.2 + k * 0.75)
+        return out
+    if name == "code_alarm":
+        out = np.zeros(int(3.0 * SR), np.float32)
+        for k in range(5):
+            place(out, tone(880 if k % 2 == 0 else 660, 0.28, 0.16, "square"), k * 0.55)
+        return out + murmur(3.0, seed) * 2
+    if name == "wheels":
+        d = 2.6
+        return (_bp(noise(d, seed), 120, 900) * 0.05 + steps(d, seed) * 0.8).astype(np.float32)
+    if name == "siren":
+        d = 3.2
+        t = np.arange(int(d * SR)) / SR
+        f = 750 + 250 * np.sin(2 * np.pi * 0.6 * t)
+        return (np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.12 * np.minimum(1, t * 2)).astype(np.float32)
+    if name == "engine":
+        d = 3.0
+        t = np.arange(int(d * SR)) / SR
+        hum = np.sin(2 * np.pi * 42 * t) * 0.15 + np.sin(2 * np.pi * 84 * t) * 0.06
+        return (hum * np.minimum(1, t * 2) + _lp(noise(d, seed), 300) * 0.05).astype(np.float32)
+    if name == "train":
+        d = 3.0
+        out = (_lp(noise(d, seed), 500) * 0.12).astype(np.float32)
+        for k in range(8):
+            place(out, (_lp(noise(0.08, seed + k), 200) * 0.6).astype(np.float32), k * 0.36)
+        return out
+    if name == "tick":
+        out = np.zeros(int(3.0 * SR), np.float32)
+        for k in range(12):
+            place(out, click(6), k * 0.25)
+        return out
+    if name == "typing":
+        out = np.zeros(int(2.6 * SR), np.float32)
+        rng = _rng(seed)
+        t = 0.0
+        while t < 2.4:
+            place(out, click(4 + rng.random() * 3), t)
+            t += 0.07 + rng.random() * 0.12
+        return out
+    if name == "pills":
+        out = np.zeros(int(1.2 * SR), np.float32)
+        for k in range(6):
+            place(out, click(5), 0.1 + k * 0.09)
+        return out
+    if name == "pour":
+        d = 1.8
+        return (_bp(noise(d, seed), 600, 2500) * 0.05 * np.sin(np.linspace(0, np.pi, int(d * SR)))).astype(np.float32)
+    if name == "elevator_ding":
+        return np.concatenate([tone(1175, 0.5, 0.18, "bell"), tone(988, 0.8, 0.15, "bell")])
+    if name == "murmur":
+        return murmur(3.0, seed) * 3
+    if name == "street":
+        return (murmur(3.0, seed) + _lp(noise(3.0, seed), 400) * 0.03).astype(np.float32)
     return np.zeros(1, np.float32)
 
 

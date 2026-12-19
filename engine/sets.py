@@ -195,8 +195,10 @@ def back_prop(ctx, name, x, spec, rnd, hospital_name):
         text(ctx, "4", x, 308, 18, hx("#ff6a3d"))
     elif name == "clock":
         ctx.arc(x, 285, 40, 0, 6.3); paint(ctx, hx("#ffffff"), hx("#3b3b3b"), 6)
-        hr = {"night": 11, "evening": 7, "day": 2}.get(time, 9)
-        for a, l in ((-math.pi / 2 + 2 * math.pi * hr / 12, 21), (-math.pi / 2 + 2 * math.pi * 0.1, 31)):
+        # OWNER RULE: the wall clock shows the story's real time (spec hour/minute from the scene clock)
+        mn = int(spec.get("minute", 6) or 0)
+        hr = (spec["hour"] % 12 + mn / 60) if spec.get("hour") is not None else {"night": 11, "evening": 7, "day": 2}.get(time, 9)
+        for a, l in ((-math.pi / 2 + 2 * math.pi * hr / 12, 21), (-math.pi / 2 + 2 * math.pi * mn / 60, 31)):
             ctx.new_path(); ctx.move_to(x, 285); ctx.line_to(x + l * math.cos(a), 285 + l * math.sin(a)); stroke(ctx, hx("#222"), 5)
     elif name == "board":
         ctx.rectangle(x - 105, 380, 210, 130); paint(ctx, hx("#c69c6d"), hx("#8a6440"), 6)
