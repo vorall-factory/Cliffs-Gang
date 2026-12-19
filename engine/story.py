@@ -104,8 +104,20 @@ def _j(x) -> str:
     return json.dumps(x, ensure_ascii=False, indent=1)
 
 
-def _ask(prompt: str, model: str, temperature: float = 1.0) -> dict:
-    out = ask(prompt, model, temperature)
+def _as_dict(out, key: str | None = None) -> dict:
+    """Gemini sometimes answers with a bare JSON list instead of the object we asked for
+    (more often on its 'lite' fallback model). Turn that into the expected shape instead of crashing."""
+    if isinstance(out, dict):
+        return out
+    if isinstance(out, list):
+        if len(out) == 1 and isinstance(out[0], dict) and (key is None or key in out[0]):
+            return out[0]
+        return {key or "items": out}
+    return {}
+
+
+def _ask(prompt: str, model: str, temperature: float = 1.0, key: str | None = None) -> dict:
+    out = _as_dict(ask(prompt, model, temperature), key)
     if not out:
         raise RuntimeError("Gemini did not answer (writers' room)")
     return out
@@ -276,7 +288,7 @@ Plan the next {n_eps} episodes (episodes {start}-{start + n_eps - 1}; one a day,
 Build 2-3 big arcs across the block with twists planted early and paid off later. Every episode: A-plot (work) + B-plot (personal), a lesson.
 Return JSON: {{"arc": "3-4 sentences", "episodes": [{{"n": number, "title": "short catchy title", "a_plot": "...", "b_plot": "...",
  "lesson": "...", "plants": "clues/secrets set up for later", "cliffhanger": "...", "new_characters": "only if truly needed, with why",
- "new_sets": "only if truly needed, with why"}}]}}""", model)
+ "new_sets": "only if truly needed, with why"}}]}}""", model, key="episodes")
     eps = [e for e in out.get("episodes", []) if isinstance(e, dict)]
     for i, e in enumerate(eps):
         e["n"] = start + i
@@ -328,7 +340,7 @@ Return JSON:
              "description": "3 short paragraphs teasing the episode (no spoilers of the cliffhanger)",
              "tags": ["35-45 search tags that people who would enjoy THIS video actually type on YouTube: strictly about this video's topic, no random, generic or unrelated words, no other creators' names (the show, hospital drama, nurse story, this episode's situations)"], "hashtags": ["#NurseMariePierre", "...2 more"]}}
 }}
-Scene words must add up to about {words - 150}.""", model)
+Scene words must add up to about {words - 150}.""", model, key="scenes")
     return out
 
 
@@ -353,7 +365,7 @@ the lesson is clear, work drama leads, hook and cliffhanger are strong, nothing 
 def write_scenes(bible: dict, outline: dict, idx: list[int], model: str, prev_tail: str) -> list[dict]:
     scenes = [outline["scenes"][i] for i in idx]
     clock_note = "; ".join(f"scene {i + 1} at {outline['scenes'][i].get('clock', '?')}" for i in idx)
-    out = _ask(f"""You write the dialogue for "Nurse Marie Pierre", episode "{outline['title']}".
+    prompt = f"""You write the dialogue for "Nurse Marie Pierre", episode "{outline['title']}".
 {RULES}
 CAST: {_cast_text(bible)}
 EPISODE OUTLINE: {_j({k: outline[k] for k in ('title', 'logline', 'lesson', 'cliffhanger')})}
@@ -380,9 +392,27 @@ explains what the animation can't show, sets the scene, or reveals inner context
 a "moment" so the viewer SEES it; times of day said in the lines must match the scene's clock ({clock_note});
 hit each scene's word count;
 the last scene in this batch must flow into the next one.
-Return JSON: {{"scenes": [{{"n": scene number, "lines": [...]}}]}}""", model)
-    got = {s.get("n"): s.get("lines", []) for s in out.get("scenes", []) if isinstance(s, dict)}
+Return JSON: {{"scenes": [{{"n": scene number, "lines": [...]}}]}}"""
+    out = _as_dict(ask(prompt, model), "scenes")
+    got = _scene_lines(out, idx)
+    if not any(got.values()):                    # unusable answer: ask once more before giving up on these scenes
+        print("[story] the writer's answer had no usable dialogue - asking again")
+        got = _scene_lines(ask(prompt, model, 0.8), idx)
     return [got.get(i + 1, []) for i in idx]
+
+
+def _scene_lines(out, idx: list[int]) -> dict:
+    """{scene number: [lines]} from the writer's answer, whatever shape it came back in."""
+    items = out.get("scenes", []) if isinstance(out, dict) else (out if isinstance(out, list) else [])
+    if items and all(isinstance(x, dict) and "who" in x for x in items) and len(idx) == 1:
+        return {idx[0] + 1: items}                # a bare list of lines for a single scene
+    got = {}
+    for k, s in enumerate(items):
+        if isinstance(s, dict):
+            got[s.get("n") if isinstance(s.get("n"), int) else idx[min(k, len(idx) - 1)] + 1] = s.get("lines", [])
+        elif isinstance(s, list) and k < len(idx):   # a list of line-lists, in scene order
+            got[idx[k] + 1] = s
+    return got
 
 
 def validate(bible: dict, ep: dict) -> list[str]:
@@ -518,7 +548,7 @@ Return JSON: {{"pictures": [{{"n": number, "slug": "short_snake_case_name", "bac
  "parts": [{{"type": "...", "x": 0.5, "y": 0.9, "size": 1, "color": "#hex or omit", "skin": "#hex or omit",
  "pose": "stand", "facing": "right", "motion": "none", "text": "", "angle": 0}}], "sound": "one sound or ''",
  "caption": "optional 1-4 word on-screen label or ''"}}]}}""", model, 0.6)
-        got = {p.get("n"): p for p in (out or {}).get("pictures", []) if isinstance(p, dict)}
+        got = {p.get("n"): p for p in _as_dict(out, "pictures").get("pictures", []) if isinstance(p, dict)}
         for i, (ln, sc) in enumerate(need):
             spec = moments.clean_spec(got.get(i))
             if not spec:
