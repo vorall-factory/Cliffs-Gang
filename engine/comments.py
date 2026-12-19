@@ -72,6 +72,12 @@ def _context(cfg: dict, bible: dict, state: dict) -> dict:
 
 def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
     ccfg = cfg.get("comments", {})
+    days = ccfg.get("days") or []
+    tz_name = cfg.get("schedule", {}).get("timezone", "America/New_York")
+    weekday = dt.datetime.now(dt.timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo(tz_name)).strftime("%a")
+    if days and weekday not in days and not preview:
+        print(f"[comments] replies run on {', '.join(days)} only")
+        return {}
     today = dt.datetime.now(dt.timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo(
         cfg.get("schedule", {}).get("timezone", "America/New_York"))).date().isoformat()
     if cs.get("last_day") == today and not preview:
