@@ -209,8 +209,7 @@ def run(args) -> int:
         except Exception as e:
             report.append(f"<p>⚠️ Thumbnail not set ({e}). Phone-verify the channel in YouTube Studio to allow custom thumbnails.</p>")
         try:
-            pl = state.get("playlist") or yt.ensure_playlist("Nurse Marie Pierre — All Episodes",
-                                                             "Every episode of Nurse Marie Pierre, in order.")
+            pl, _ = yt.channel_playlist([state["playlist"]] if state.get("playlist") else [])
             state["playlist"] = pl
             yt.add_to_playlist(vid, pl)
             write_state(state)
