@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 import tempfile
+import time
 import traceback
 from zoneinfo import ZoneInfo
 
@@ -259,13 +260,33 @@ def main():
     p.add_argument("--seconds", type=float)
     p.add_argument("--rewrite", action="store_true", help="ignore the saved draft and write the episode again")
     args = p.parse_args()
-    try:
-        raise SystemExit(run(args))
-    except SystemExit:
-        raise
-    except Exception:
-        err = traceback.format_exc()
-        print(err)
+    # Safety: if the run crashes before the video is uploaded, try again (up to 3 times; the last
+    # time with a freshly written script). Never retried once the video is on YouTube - no double posts.
+    uploaded = {"main": False}
+    real_upload = google_io.YouTube.upload
+
+    def guarded_upload(self, *a, **k):
+        vid = real_upload(self, *a, **k)
+        uploaded["main"] = True
+        return vid
+    google_io.YouTube.upload = guarded_upload
+    err = ""
+    for attempt in range(1, 4):
+        try:
+            raise SystemExit(run(args))
+        except SystemExit:
+            raise
+        except Exception:
+            err = traceback.format_exc()
+            print(err)
+            if uploaded["main"] or args.dry_run or attempt == 3:
+                break
+            print(f"[safety] attempt {attempt} crashed before upload - trying again"
+                  + (" with a fresh script" if attempt == 2 else ""))
+            if attempt == 2:
+                args.rewrite = True
+            time.sleep(60)
+    if err:
         try:
             cfg = load_cfg()
             if os.environ.get("DRIVE_REFRESH_TOKEN") and not args.dry_run:
