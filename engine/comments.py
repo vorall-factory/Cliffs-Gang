@@ -72,7 +72,9 @@ def _context(cfg: dict, bible: dict, state: dict) -> dict:
 
 def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
     ccfg = cfg.get("comments", {})
-    days = ccfg.get("days") or []
+    # OWNER RULE (all channels): comment replies run 3 times a week - Mon, Wed, Fri (New York days).
+    # Locked here so a missing or blank setting can never turn it into "every day".
+    days = [str(d).strip()[:3].title() for d in (ccfg.get("days") or ["Mon", "Wed", "Fri"])]
     tz_name = cfg.get("schedule", {}).get("timezone", "America/New_York")
     weekday = dt.datetime.now(dt.timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo(tz_name)).strftime("%a")
     if days and weekday not in days and not preview:
