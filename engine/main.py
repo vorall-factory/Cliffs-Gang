@@ -25,8 +25,22 @@ DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 YT_SECRET = "YT_REFRESH_TOKEN"
 
 
+
+# OWNER RULE (all channels): a new video EVERY DAY, 7 days a week, at 5:00 AM New York time.
+# Enforced here every time the settings are loaded, so an edited, missing or blank setting
+# can never change the posting days or time.
+OWNER_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+OWNER_TIME = "05:00"
+OWNER_TZ = "America/New_York"
+
+
 def load_cfg() -> dict:
-    return yaml.safe_load(open(os.path.join(ROOT, "config.yaml")))
+    cfg = yaml.safe_load(open(os.path.join(ROOT, "config.yaml")))
+    s = cfg.setdefault("schedule", {})
+    if (s.get("days"), s.get("publish_time"), s.get("timezone")) != (OWNER_DAYS, OWNER_TIME, OWNER_TZ):
+        print("[schedule] config.yaml differs from the owner rule - using every day at 5:00 AM New York")
+    s.update(days=list(OWNER_DAYS), publish_time=OWNER_TIME, timezone=OWNER_TZ)
+    return cfg
 
 
 def next_slot(cfg: dict, taken: set[str], now: dt.datetime) -> dt.datetime:

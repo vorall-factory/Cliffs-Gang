@@ -2,12 +2,12 @@ name: Nurse Marie Pierre episode
 
 on:
   schedule:
-    - cron: "17 15 * * *"     # 10:17 AM New York (winter): today's 7 PM episode, every day
+    - cron: "17 15 * * *"     # 10:17 AM New York (winter): makes the next 5 AM episode, every day
     - cron: "41 17 * * *"     # 12:41 PM: retry if the first run failed (does nothing if already made)
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = render a preview (no upload) · publish_now = upload and go public in ~20 min · normal = next 7 PM slot · check = test logins"
+        description: "test = render a preview (no upload) · publish_now = upload and go public in ~20 min · normal = next 5 AM slot · check = test logins"
         type: choice
         options: [test, normal, publish_now, check]
         default: test

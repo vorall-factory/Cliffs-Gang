@@ -7,7 +7,7 @@ show:
   unit: "4 West Med-Surg"
   marie_hometown: null            # null = the writers choose once (a real town in Haiti); or e.g. "Jacmel"
 
-schedule:
+schedule:   # OWNER RULE: new video EVERY DAY, 7 days a week, 5:00 AM New York - locked in engine/main.py
   timezone: "America/New_York"
   days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
   publish_time: "05:00"
