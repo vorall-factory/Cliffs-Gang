@@ -435,7 +435,7 @@ def write_episode(bible: dict, n: int, minutes: float, model: str, weekday: str 
                 items.append({"text": x.strip(), "show": None})
         ol[k] = items
     total = sum(len(l["text"].split()) for s in ol["scenes"] for l in s["lines"])
-    total += sum(len(t.split()) for t in ol.get("recap", []) + ol.get("intro", []))
+    total += sum(len(x["text"].split()) for x in ol.get("recap", []) + ol.get("intro", []))
     ol["words"], ol["n"] = total, n
     print(f"[story] Ep{n} \"{ol['title']}\": {len(ol['scenes'])} scenes, {total} words (~{total / WPM:.1f} min)")
     probs = validate(bible, ol)
