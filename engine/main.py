@@ -69,14 +69,13 @@ def description(script: dict, cfg: dict) -> str:
     return "\n\n".join(p for p in parts if p)[:4900]
 
 
-def yt_tags(raw: list) -> list[str]:
-    out, total = [], 0
-    for t in list(raw) + ["Nurse Marie Pierre", "hospital drama", "animated series", "nurse story"]:
+def yt_tags(raw: list, fill: list | None = None) -> list[str]:
+    """The episode's own tags, then the show's tag_fill list; google_io.fit_tags keeps 400-450 characters."""
+    out = []
+    for t in list(raw) + ["Nurse Marie Pierre"] + list(fill or []):
         t = str(t).replace("<", "").replace(">", "").replace("#", "").strip()
-        cost = len(t) + (2 if " " in t else 0) + 1          # YouTube's count: quotes around multi-word tags
-        if t and t.lower() not in {x.lower() for x in out} and total + cost <= 490:
+        if t and t.lower() not in {x.lower() for x in out}:
             out.append(t)
-            total += cost
     return out
 
 
@@ -195,7 +194,7 @@ def run(args) -> int:
 
         yt = google_io.YouTube(YT_SECRET)
         title = (script.get("youtube", {}).get("title") or f"{script['title']} | Nurse Marie Pierre Ep. {n}")[:100]
-        meta = {"title": title, "description": description(script, cfg), "tags": yt_tags(script.get("youtube", {}).get("tags", []))}
+        meta = {"title": title, "description": description(script, cfg), "tags": yt_tags(script.get("youtube", {}).get("tags", []), cfg.get("tag_fill"))}
         ready = dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=20)
         if args.publish_now or slot < ready:        # rendering took long: never schedule in the past
             slot = ready

@@ -15,6 +15,9 @@ schedule:   # OWNER RULE: new video EVERY DAY, 7 days a week, 5:00 AM New York -
   short_delay_hours: 2            # vertical Short goes up this long after the episode
   min_review_hours: 0.5           # earliest a new episode can go public after upload
 
+# OWNER RULE - TAGS: 400-450 characters of tags on every episode, all about the show; these fill the space
+tag_fill: ["nurse marie pierre", "hospital drama", "nurse story", "animated series", "animated drama", "nurse life", "nursing", "workplace drama", "drama series", "cartoon series", "hospital story", "nurse drama", "haitian nurse", "brooklyn", "story time", "medical drama", "nurse animation", "new episode", "daily drama series", "nurse marie", "nurses", "hospital life", "nurse stories", "night shift nurse", "nurse vlog story", "workplace romance", "office drama", "cartoon drama", "animated story", "drama cartoon", "nursing school", "nurse humor", "hospital romance"]
+
 gemini_model: "gemini-flash-latest"
 alert_email: "jimmy@voralltech.com"
 drive_folder: "Nurse Marie Pierre"   # created in My Drive: state, bible, optional sounds/
