@@ -27,5 +27,5 @@ drive_folder: "Nurse Marie Pierre"   # created in My Drive: state, bible, option
 fps: 24
 comments:
   days: ["Mon", "Wed", "Fri"]   # OWNER RULE: 3 times a week (Mon, Wed, Fri) on every channel - do not change
-  max_per_run: 60        # replies per run (runs Mon, Wed, Fri)
+  max_per_run: 25   # OWNER RULE: reply caps keep all bots together under the shared YouTube quota (~150 replies x 50 units)
   backlog_months: 6
