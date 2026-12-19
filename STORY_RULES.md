@@ -44,8 +44,13 @@
   red lights and a crash cart rushing; a stretcher; rushing down the hall; an ambulance; driving -> a car on the road (headlights at
   night) or hands on the wheel; the subway; a phone call; a text (the messages appear on the phone); time passing -> a clock racing;
   charting; meds; coffee/break; sleeping; rain; the elevator; family in the waiting room; a dinner date; a romantic moment.
-  The writer picks the "moment" for each such line; if it forgets, the engine finds it from the words. The bot must keep adding
-  new moments in code whenever the story needs a picture it doesn't have yet - never leave an action without a picture.
+  The writer picks the "moment" for each such line; if it forgets, the engine finds it from the words.
+- NEVER LIMITED TO THE BUILT-IN PICTURES (owner rule): when a scene needs a picture the library doesn't have (a birthday party,
+  a police car, a wheelchair at discharge, a funeral...), the writer marks the line "custom" and describes it; Gemini lays out a
+  NEW picture from the drawing kit in engine/moments.py (backgrounds + 70 parts: people in any pose, vehicles, furniture, medical
+  gear, signs, weather... each with motion), the code draws it in the show's style and time of day, and it is saved in the show
+  bible ("pictures") so later episodes reuse it. Gemini only arranges parts - it never writes code - so a bad answer can't break
+  a run; if a design fails, the line falls back to a built-in picture. Never leave an action without a picture.
 - SENSE OF TIME (owner rule): every scene has a story clock (HH:MM). The clock moves forward through the episode and always
   matches what is said: a graveyard/night shift is 23:00-07:00 (dark windows, night sky, night lighting), mornings are morning,
   evenings are evening. If a line says "3 a.m.", "midnight", "graveyard shift" or "the next morning", the clock follows it

@@ -791,3 +791,393 @@ def render(name: str, t: float, opts: dict | None = None) -> np.ndarray:
     surf.flush()
     a = np.ndarray((H, W, 4), np.uint8, surf.get_data(), strides=(surf.get_stride(), 4, 1))
     return np.ascontiguousarray(a[..., [2, 1, 0]])
+
+
+# ================================================================== NEW PICTURES THE BOT MAKES ITSELF
+# OWNER RULE: the story is never limited to the pictures above. When a scene needs a picture the library
+# doesn't have, the writer describes it ("moment": "custom", "picture": "..."), Gemini lays it out from the
+# drawing kit below (a background + up to 14 parts, each with a position, size, color and motion), and
+# this code draws it in the show's style. Gemini only arranges parts - it never writes code - so a bad
+# answer can't break a run. Every new picture is saved in the show bible ("pictures") and reused later.
+BACKGROUNDS = ["hospital_room", "hallway", "nurses_station", "street", "park", "home", "bedroom", "office",
+               "restaurant", "store", "church", "parking_lot", "sky", "plain"]
+PARTS = {   # part -> what it is (shown to Gemini)
+    "person": "a person; pose stand|walk|run|sit|lie|arms_up|kneel; color = clothes; skin = hex; facing left|right",
+    "nurse": "a nurse in scrubs (same poses as person)", "doctor": "a doctor in a white coat (same poses)",
+    "patient_in_bed": "a patient lying in a hospital bed", "bed": "an empty bed", "wheelchair": "a wheelchair (optional person in it: text='occupied')",
+    "chair": "a chair", "couch": "a couch", "table": "a table", "desk": "a desk", "counter": "a counter / reception desk",
+    "door": "a door", "window": "a window with the sky outside (follows the time of day)", "wall_clock": "a wall clock showing the story time",
+    "tv": "a TV on the wall", "computer": "a computer screen", "phone": "a phone (text = what's on screen)",
+    "monitor": "a heart monitor", "iv_pole": "an IV pole with a dripping bag", "crash_cart": "a red crash cart",
+    "med_cup": "a cup of pills", "syringe": "a syringe", "clipboard": "a clipboard", "bag": "a bag / purse",
+    "box": "a box or package (text = label)", "flowers": "a vase of flowers", "balloons": "balloons", "gift": "a gift box",
+    "cake": "a cake with candles", "plate": "a plate of food", "cup": "a cup of coffee (steaming)", "bottle": "a bottle",
+    "candle": "a candle (flickering)", "lamp": "a lamp", "plant": "a potted plant", "tree": "a tree",
+    "car": "a car (motion drive_left/drive_right)", "ambulance": "an ambulance (flashing)", "police_car": "a police car (flashing)",
+    "bus": "a city bus", "taxi": "a yellow taxi", "bike": "a bicycle", "building": "a building (text = sign)",
+    "house": "a house", "sign": "a sign with text", "banner": "a banner with text", "speech": "a speech bubble with text",
+    "thought": "a thought bubble with text", "text": "big on-screen words", "arrow": "an arrow pointing (angle in degrees)",
+    "heart": "a heart", "star": "a star", "question": "a big question mark", "exclamation": "a big exclamation mark",
+    "money": "a stack of cash", "envelope": "a letter / envelope", "badge": "an ID badge", "keys": "a set of keys",
+    "suitcase": "a suitcase", "photo_frame": "a framed photo", "cross": "a cross on the wall", "rain": "rain falling",
+    "snow": "snow falling", "sun": "the sun", "moon": "the moon", "lightning": "a lightning flash", "spotlight": "a spotlight glow",
+}
+MOTIONS = ["none", "bob", "shake", "pulse", "blink", "walk_left", "walk_right", "drive_left", "drive_right", "fall", "rise", "spin", "sway"]
+SFX_OK = ["", "door", "phone_ring", "text_ping", "footsteps", "heels", "monitor_alarm", "monitor_beep", "pager", "overhead_page",
+          "slam", "gasp", "dramatic_sting", "crowd_gasp", "car_horn", "rain", "kiss", "glass_clink", "cash_register", "heartbeat",
+          "siren", "engine", "train", "tick", "typing", "pour", "elevator_ding", "murmur", "street", "drip", "wheels"]
+
+
+def kit_text() -> str:
+    """The drawing kit, as Gemini sees it."""
+    return ("BACKGROUNDS: " + ", ".join(BACKGROUNDS) + "\nPARTS:\n" + "\n".join(f"- {k}: {v}" for k, v in PARTS.items())
+            + "\nMOTIONS: " + ", ".join(MOTIONS) + "\nSOUNDS: " + ", ".join(s for s in SFX_OK if s))
+
+
+def clean_spec(spec) -> dict | None:
+    """Keeps only what the kit can draw, inside the frame. None if nothing usable."""
+    if not isinstance(spec, dict):
+        return None
+    num = lambda v, lo, hi, d: max(lo, min(hi, float(v))) if isinstance(v, (int, float)) else d
+    hexc = lambda v, d: v if isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) else d
+    parts = []
+    for p in (spec.get("parts") or [])[:14]:
+        if not isinstance(p, dict) or p.get("type") not in PARTS:
+            continue
+        parts.append({"type": p["type"], "x": num(p.get("x"), 0.0, 1.0, 0.5), "y": num(p.get("y"), 0.15, 1.0, 0.85),
+                      "size": num(p.get("size"), 0.2, 3.0, 1.0), "color": hexc(p.get("color"), None), "skin": hexc(p.get("skin"), None),
+                      "pose": p.get("pose") if p.get("pose") in ("stand", "walk", "run", "sit", "lie", "arms_up", "kneel") else "stand",
+                      "facing": "left" if p.get("facing") == "left" else "right",
+                      "motion": p.get("motion") if p.get("motion") in MOTIONS else "none",
+                      "text": re.sub(r"[<>]", "", str(p.get("text") or ""))[:60], "angle": num(p.get("angle"), -360, 360, 0)})
+    if not parts:
+        return None
+    return {"background": spec.get("background") if spec.get("background") in BACKGROUNDS else "plain",
+            "parts": parts, "sound": spec.get("sound") if spec.get("sound") in SFX_OK else "",
+            "caption": re.sub(r"[<>]", "", str(spec.get("caption") or ""))[:40]}
+
+
+def _bg_custom(ctx, name, t, o):
+    time = o["time"]
+    if name == "hallway":
+        _hall(ctx, time)
+    elif name in ("street", "parking_lot"):
+        _street(ctx, time, t, speed=0, ground=820)
+        if name == "parking_lot":
+            for k in range(8):
+                ctx.rectangle(80 + k * 240, 900, 10, 160); paint(ctx, hx("#f2f2f2"))
+    elif name == "park":
+        _sky(ctx, time, 760)
+        for k in range(7):
+            ellipse(ctx, 100 + k * 300, 640, 190, 150); paint(ctx, hx("#3f8f55" if time == "day" else "#1d3b2a"), INK, 3)
+        ctx.rectangle(0, 740, W, H - 740); paint(ctx, hx("#6fb36a" if time == "day" else "#2a4a2e"))
+    elif name == "sky":
+        _sky(ctx, time, H)
+    elif name == "plain":
+        ctx.rectangle(0, 0, W, H); paint(ctx, lin(0, 0, 0, H, [(0, hx("#f4efe6")), (1, hx("#e2d6c2"))]))
+        _night_tint(ctx, time)
+    else:
+        walls = {"hospital_room": ("#d9ebe6", "#d5cbb9"), "nurses_station": ("#cfe4e0", "#d5cbb9"), "home": ("#efe0c8", "#a8794e"),
+                 "bedroom": ("#d8cbe6", "#8a6a50"), "office": ("#e4e6ea", "#7c8290"), "restaurant": ("#6b2f3a", "#4a2a20"),
+                 "store": ("#f2f2f2", "#cfcfcf"), "church": ("#efe7d6", "#8a5a36")}.get(name, ("#efe0c8", "#a8794e"))
+        _wall(ctx, walls[0], walls[1], 720)
+        _night_tint(ctx, time)
+
+
+def _part(ctx, p, t, o):
+    x0, y0, s = p["x"] * W, p["y"] * H, p["size"]
+    m, ty = p["motion"], p["type"]
+    dx = dy = rot = 0.0
+    sc = 1.0
+    if m == "bob": dy = math.sin(t * 3) * 10
+    elif m == "shake": dx = math.sin(t * 40) * 8
+    elif m == "pulse": sc = 1 + 0.08 * math.sin(t * 5)
+    elif m == "sway": rot = math.sin(t * 1.5) * 0.08
+    elif m == "spin": rot = t * 2
+    elif m == "fall": dy = min(400, t * 220)
+    elif m == "rise": dy = -min(300, t * 120)
+    elif m in ("walk_left", "drive_left"): dx = -((t * (420 if "drive" in m else 120)) % (W + 600)) + (300 if "drive" in m else 0)
+    elif m in ("walk_right", "drive_right"): dx = (t * (420 if "drive" in m else 120)) % (W + 600) - (300 if "drive" in m else 0)
+    if m == "blink" and (t * 2) % 1 > 0.6:
+        return
+    col = p["color"]
+    skin = p["skin"] or SKINS[int(p["x"] * 100) % len(SKINS)]
+    ctx.save()
+    ctx.translate(x0 + dx, y0 + dy)
+    if rot: ctx.rotate(rot)
+    if sc != 1.0: ctx.scale(sc, sc)
+    if p["facing"] == "left" and ty in ("person", "nurse", "doctor", "car", "ambulance", "police_car", "bus", "taxi", "bike", "wheelchair"):
+        ctx.scale(-1, 1)
+    if ty in ("person", "nurse", "doctor"):
+        clothes = col or {"nurse": o.get("scrubs", "#1f2b4d"), "doctor": "#f4f4f4"}.get(ty, "#5a6b8c")
+        pose = p["pose"]
+        if pose == "lie":
+            _bed(ctx, -380 * s, -250 * s, 760 * s, skin, blanket=clothes, t=t)
+        elif pose in ("sit", "kneel"):
+            ctx.scale(s * 0.9, s * 0.9)
+            ctx.rectangle(-60, -330, 120, 200); paint(ctx, hx(clothes), INK, 4)                       # torso
+            ctx.rectangle(-60, -150, 190, 60); paint(ctx, hx(clothes, 0.9), INK, 4)                   # thighs
+            ctx.rectangle(100, -150, 50, 150 if pose == "sit" else 60); paint(ctx, hx(clothes, 0.9), INK, 4)
+            ellipse(ctx, 0, -400, 50, 58); paint(ctx, hx(skin), INK, 4)
+            smooth(ctx, [(-50, -410), (-30, -470), (40, -470), (52, -420), (10, -440)], t=0.4); paint(ctx, hx("#1d120c"))
+            ctx.new_path(); ctx.move_to(40, -300); ctx.line_to(110, -200); stroke(ctx, hx(clothes), 26)
+        else:
+            _person_side(ctx, 0, 0, t if pose in ("walk", "run") or "walk" in m else 0.0, clothes, skin,
+                         run=(pose == "run"), scale=s)
+            if pose == "arms_up":
+                for side in (-1, 1):
+                    ctx.new_path(); ctx.move_to(10 * s, -400 * s); ctx.line_to(side * 90 * s, -560 * s); stroke(ctx, hx(clothes), 24 * s)
+                    ctx.arc(side * 90 * s, -570 * s, 13 * s, 0, 6.3); paint(ctx, hx(skin))
+            if ty == "doctor":
+                ctx.new_path(); ctx.move_to(-20 * s, -380 * s); ctx.line_to(-30 * s, -220 * s); stroke(ctx, hx("#ffffff"), 30 * s)
+    elif ty == "patient_in_bed":
+        _bed(ctx, -380 * s, -250 * s, 760 * s, skin, blanket=col or "#8fb8d8", t=t)
+    elif ty == "bed":
+        ctx.rectangle(-380 * s, -130 * s, 760 * s, 70 * s); paint(ctx, hx("#ffffff"), INK, 3)
+        ctx.rectangle(-380 * s, -60 * s, 760 * s, 40 * s); paint(ctx, hx(col or "#c9cfd6"), INK, 4)
+    elif ty == "wheelchair":
+        ctx.new_path(); ctx.arc(0, -110 * s, 110 * s, 0, 6.3); stroke(ctx, hx("#333"), 10 * s)
+        ctx.rectangle(-90 * s, -260 * s, 180 * s, 30 * s); paint(ctx, hx(col or "#2d6cdf"), INK, 3)
+        ctx.rectangle(-100 * s, -420 * s, 30 * s, 190 * s); paint(ctx, hx(col or "#2d6cdf"), INK, 3)
+        if p["text"].lower().startswith("occ"):
+            ctx.save(); ctx.translate(0, -60 * s); ctx.scale(0.8, 0.8)
+            _part(ctx, dict(p, type="person", pose="sit", x=0, y=0, motion="none", facing="right", color=None), t, o); ctx.restore()
+    elif ty in ("chair", "couch"):
+        wd = 160 if ty == "chair" else 520
+        ctx.rectangle(-wd / 2 * s, -150 * s, wd * s, 40 * s); paint(ctx, hx(col or ("#3a6ea5" if ty == "chair" else "#8a4f6d")), INK, 4)
+        ctx.rectangle(-wd / 2 * s, -320 * s, wd * s, 170 * s); paint(ctx, hx(col or ("#3a6ea5" if ty == "chair" else "#8a4f6d")), INK, 4)
+        for lx in (-wd / 2 + 15, wd / 2 - 25):
+            ctx.rectangle(lx * s, -110 * s, 12 * s, 110 * s); paint(ctx, INK)
+    elif ty in ("table", "desk", "counter"):
+        wd, hg = {"table": (520, 200), "desk": (640, 230), "counter": (900, 300)}[ty]
+        ctx.rectangle(-wd / 2 * s, -hg * s, wd * s, 34 * s); paint(ctx, hx(col or "#8a5a36"), INK, 4)
+        if ty == "table":
+            for lx in (-wd / 2 + 30, wd / 2 - 46):
+                ctx.rectangle(lx * s, -hg * s, 16 * s, hg * s); paint(ctx, hx(col or "#6d4428"), INK, 3)
+        else:
+            ctx.rectangle(-wd / 2 * s, -(hg - 34) * s, wd * s, (hg - 34) * s); paint(ctx, hx(col or "#6d4428"), INK, 4)
+    elif ty == "door":
+        ctx.rectangle(-90 * s, -420 * s, 180 * s, 420 * s); paint(ctx, hx(col or "#c9a27a"), INK, 5)
+        ctx.arc(60 * s, -210 * s, 10 * s, 0, 6.3); paint(ctx, hx("#d4af37"))
+    elif ty == "window":
+        _window(ctx, -200 * s, -300 * s, 400 * s, 300 * s, o["time"])
+    elif ty == "wall_clock":
+        _wall_clock(ctx, 0, -80 * s, 80 * s, o["hour"], o["minute"])
+    elif ty == "tv":
+        ctx.rectangle(-220 * s, -260 * s, 440 * s, 260 * s); paint(ctx, hx("#111"), INK, 5)
+        ctx.rectangle(-200 * s, -240 * s, 400 * s, 220 * s); paint(ctx, hx(col or "#3b6ea8"))
+        if p["text"]: _text(ctx, p["text"], 0, -120 * s, 30 * s, hx("#ffffff"), maxw=380 * s)
+    elif ty == "computer":
+        ctx.rectangle(-200 * s, -300 * s, 400 * s, 250 * s); paint(ctx, hx("#2b2f36"), INK, 4)
+        ctx.rectangle(-185 * s, -285 * s, 370 * s, 220 * s); paint(ctx, hx("#f7f9fc"))
+        for k in range(4):
+            ctx.rectangle(-160 * s, (-260 + k * 45) * s, (300 - k * 50) * s, 18 * s); paint(ctx, hx("#9aa8b6"))
+        ctx.rectangle(-30 * s, -50 * s, 60 * s, 50 * s); paint(ctx, hx("#2b2f36"))
+    elif ty == "phone":
+        sx, sy, sw, sh_ = -110 * s, -440 * s, 220 * s, 420 * s
+        ctx.rectangle(sx, sy, sw, sh_); paint(ctx, hx("#16161a"), INK, 4)
+        ctx.rectangle(sx + 12 * s, sy + 30 * s, sw - 24 * s, sh_ - 60 * s); paint(ctx, hx("#f4f6fb"))
+        if p["text"]: _text(ctx, p["text"], 0, sy + 120 * s, 24 * s, hx("#111"), maxw=sw - 40 * s)
+    elif ty == "monitor":
+        _monitor(ctx, -170 * s, -240 * s, 340 * s, 240 * s, t, alarm=(col == "#ff0000"))
+    elif ty == "iv_pole":
+        _iv_pole(ctx, 0, -700 * s, 0, t)
+    elif ty == "crash_cart":
+        ctx.rectangle(-150 * s, -260 * s, 300 * s, 230 * s); paint(ctx, hx("#d62828"), INK, 5)
+        for k in range(3):
+            ctx.rectangle(-135 * s, (-245 + k * 70) * s, 270 * s, 55 * s); paint(ctx, hx("#b51f1f"), INK, 3)
+        ctx.rectangle(-110 * s, -320 * s, 120 * s, 60 * s); paint(ctx, hx("#f2c94c"), INK, 3)
+    elif ty in ("med_cup", "cup", "bottle", "candle", "plate", "cake", "flowers", "plant", "lamp"):
+        if ty == "med_cup":
+            poly(ctx, [(-50 * s, -140 * s), (50 * s, -140 * s), (40 * s, 0), (-40 * s, 0)]); paint(ctx, hx("#ffffff", 0.9), INK, 3)
+        elif ty == "cup":
+            ctx.rectangle(-60 * s, -150 * s, 120 * s, 150 * s); paint(ctx, hx(col or "#ffffff"), INK, 4)
+            for k in range(2):
+                ph = (t * 0.6 + k / 2) % 1
+                ctx.new_path(); ctx.move_to((-20 + k * 40) * s, (-170 - ph * 80) * s); ctx.line_to((-10 + k * 40) * s, (-230 - ph * 80) * s)
+                stroke(ctx, hx("#ffffff", 0.7 * (1 - ph)), 8 * s)
+        elif ty == "bottle":
+            ctx.rectangle(-40 * s, -220 * s, 80 * s, 220 * s); paint(ctx, hx(col or "#2f7a4a", 0.85), INK, 4)
+            ctx.rectangle(-16 * s, -300 * s, 32 * s, 80 * s); paint(ctx, hx(col or "#2f7a4a", 0.85), INK, 3)
+        elif ty == "candle":
+            ctx.rectangle(-20 * s, -160 * s, 40 * s, 160 * s); paint(ctx, hx("#fff6de"), INK, 3)
+            ellipse(ctx, 0, -185 * s, 12 * s, (24 + math.sin(t * 9) * 4) * s); paint(ctx, hx("#ffb627"))
+            ctx.arc(0, -180 * s, 110 * s, 0, 6.3); paint(ctx, hx("#ffd77a", 0.12))
+        elif ty == "plate":
+            ellipse(ctx, 0, -20 * s, 150 * s, 40 * s); paint(ctx, hx("#ffffff"), INK, 3)
+            ellipse(ctx, 0, -28 * s, 80 * s, 20 * s); paint(ctx, hx(col or "#d98c3c"))
+        elif ty == "cake":
+            ctx.rectangle(-150 * s, -160 * s, 300 * s, 160 * s); paint(ctx, hx(col or "#f7c6d9"), INK, 4)
+            for k in range(3):
+                ctx.rectangle((-80 + k * 70) * s, -230 * s, 16 * s, 70 * s); paint(ctx, hx("#ffffff"), INK, 2)
+                ellipse(ctx, (-72 + k * 70) * s, -245 * s, 8 * s, (14 + math.sin(t * 9 + k) * 3) * s); paint(ctx, hx("#ffb627"))
+        elif ty == "flowers":
+            poly(ctx, [(-50 * s, -150 * s), (50 * s, -150 * s), (35 * s, 0), (-35 * s, 0)]); paint(ctx, hx("#bfe4ff", 0.8), INK, 3)
+            for k in range(5):
+                fx, fy = (-80 + k * 40) * s, (-260 - (k % 2) * 40) * s
+                ctx.new_path(); ctx.move_to(0, -150 * s); ctx.line_to(fx, fy); stroke(ctx, hx("#2f7a4a"), 6 * s)
+                ctx.arc(fx, fy, 26 * s, 0, 6.3); paint(ctx, hx(col or ["#ff6b8b", "#ffd23f", "#c77dff"][k % 3]), INK, 2)
+        elif ty == "plant":
+            ctx.rectangle(-60 * s, -120 * s, 120 * s, 120 * s); paint(ctx, hx("#b5653a"), INK, 4)
+            for k in range(5):
+                ellipse(ctx, (-60 + k * 30) * s, (-200 - (k % 2) * 50) * s, 40 * s, 80 * s, (k - 2) * 0.3); paint(ctx, hx(col or "#3f8f55"), INK, 3)
+        elif ty == "lamp":
+            ctx.new_path(); ctx.move_to(0, 0); ctx.line_to(0, -300 * s); stroke(ctx, INK, 10 * s)
+            poly(ctx, [(-80 * s, -300 * s), (80 * s, -300 * s), (50 * s, -400 * s), (-50 * s, -400 * s)]); paint(ctx, hx(col or "#f4e1a1"), INK, 4)
+            ctx.arc(0, -320 * s, 200 * s, 0, 6.3); paint(ctx, hx("#ffe9a0", 0.15))
+    elif ty in ("car", "ambulance", "police_car", "taxi"):
+        _car(ctx, 0, 0, col or {"taxi": "#f2c94c", "police_car": "#1d2b5c"}.get(ty, "#c0392b"), o["time"], wheel_t=t if "drive" in m else 0,
+             scale=s, ambulance=(ty == "ambulance"), t=t)
+        if ty == "police_car":
+            on = (t * 4) % 1 < 0.5
+            ctx.rectangle(-60 * s, -215 * s, 50 * s, 20 * s); paint(ctx, hx("#ff2a2a" if on else "#5a1010"))
+            ctx.rectangle(10 * s, -215 * s, 50 * s, 20 * s); paint(ctx, hx("#2a6bff" if not on else "#10205a"))
+    elif ty == "bus":
+        ctx.rectangle(-420 * s, -300 * s, 840 * s, 260 * s); paint(ctx, hx(col or "#2d6cdf"), INK, 5)
+        for k in range(6):
+            ctx.rectangle((-390 + k * 130) * s, -270 * s, 100 * s, 90 * s); paint(ctx, hx("#bfe4ff"), INK, 3)
+        for wx in (-280, 280):
+            ctx.arc(wx * s, -40 * s, 44 * s, 0, 6.3); paint(ctx, hx("#1f1f1f"), INK, 4)
+    elif ty == "bike":
+        for wx in (-90, 90):
+            ctx.new_path(); ctx.arc(wx * s, -60 * s, 60 * s, 0, 6.3); stroke(ctx, INK, 6 * s)
+        poly(ctx, [(-90 * s, -60 * s), (0, -150 * s), (90 * s, -60 * s)], close=False); stroke(ctx, hx(col or "#c0392b"), 10 * s)
+    elif ty in ("building", "house"):
+        if ty == "building":
+            ctx.rectangle(-300 * s, -700 * s, 600 * s, 700 * s); paint(ctx, hx(col or "#e8e2d6"), INK, 5)
+            rnd = random.Random(7)
+            for yy in range(-660, -120, 80):
+                for xx in range(-260, 260, 90):
+                    lit = o["time"] == "night" and rnd.random() < 0.55
+                    ctx.rectangle(xx * s, yy * s, 56 * s, 50 * s); paint(ctx, hx("#ffd77a" if lit else "#9fc6e6"), INK, 2)
+            if p["text"]:
+                ctx.rectangle(-300 * s, -760 * s, 600 * s, 70 * s); paint(ctx, hx("#b3202b"), INK, 4)
+                _text(ctx, p["text"].upper(), 0, -712 * s, 40 * s, hx("#ffffff"), maxw=560 * s)
+        else:
+            ctx.rectangle(-220 * s, -320 * s, 440 * s, 320 * s); paint(ctx, hx(col or "#e9c9a0"), INK, 5)
+            poly(ctx, [(-260 * s, -320 * s), (260 * s, -320 * s), (0, -520 * s)]); paint(ctx, hx("#8a3b2f"), INK, 5)
+            ctx.rectangle(-50 * s, -170 * s, 100 * s, 170 * s); paint(ctx, hx("#6d4428"), INK, 4)
+            for wx in (-150, 110):
+                ctx.rectangle(wx * s, -260 * s, 80 * s, 70 * s); paint(ctx, hx("#ffd77a" if o["time"] != "day" else "#bfe4ff"), INK, 3)
+    elif ty in ("sign", "banner", "text"):
+        if ty == "text":
+            _text(ctx, p["text"] or "…", 0, 0, 90 * s, hx(col or "#ffffff"), maxw=W * 0.9)
+        else:
+            wd = 700 if ty == "banner" else 420
+            ctx.rectangle(-wd / 2 * s, -120 * s, wd * s, 120 * s); paint(ctx, hx(col or ("#b3202b" if ty == "banner" else "#ffffff")), INK, 5)
+            _text(ctx, p["text"] or "", 0, -45 * s, 48 * s, hx("#ffffff" if ty == "banner" else "#111"), maxw=(wd - 30) * s)
+    elif ty in ("speech", "thought"):
+        ellipse(ctx, 0, -80 * s, 300 * s, 110 * s); paint(ctx, hx("#ffffff"), INK, 4)
+        if ty == "speech":
+            poly(ctx, [(-40 * s, 10 * s), (20 * s, 10 * s), (-80 * s, 90 * s)]); paint(ctx, hx("#ffffff"), INK, 4)
+        else:
+            for k, r in enumerate((26, 16, 9)):
+                ctx.arc((-60 - k * 40) * s, (60 + k * 40) * s, r * s, 0, 6.3); paint(ctx, hx("#ffffff"), INK, 3)
+        _text(ctx, p["text"] or "…", 0, -70 * s, 40 * s, hx("#111"), maxw=520 * s)
+    elif ty == "arrow":
+        ctx.rotate(math.radians(p["angle"]))
+        poly(ctx, [(-160 * s, -25 * s), (60 * s, -25 * s), (60 * s, -70 * s), (170 * s, 0), (60 * s, 70 * s), (60 * s, 25 * s), (-160 * s, 25 * s)])
+        paint(ctx, hx(col or "#ffd23f"), INK, 5)
+    elif ty == "heart":
+        ctx.scale(s * 1.4, s * 1.4); ctx.new_path(); ctx.move_to(0, 60)
+        ctx.curve_to(-140, -40, -60, -140, 0, -60); ctx.curve_to(60, -140, 140, -40, 0, 60); paint(ctx, hx(col or "#ff2e63"), INK, 4)
+    elif ty == "star":
+        pts = [(math.cos(k * math.pi / 5 - math.pi / 2) * (120 if k % 2 == 0 else 50) * s,
+                math.sin(k * math.pi / 5 - math.pi / 2) * (120 if k % 2 == 0 else 50) * s) for k in range(10)]
+        poly(ctx, pts); paint(ctx, hx(col or "#ffd23f"), INK, 4)
+    elif ty in ("question", "exclamation"):
+        _text(ctx, "?" if ty == "question" else "!", 0, 0, 300 * s, hx(col or "#ffd23f"))
+    elif ty == "money":
+        for k in range(4):
+            ctx.rectangle(-160 * s, (-40 - k * 30) * s, 320 * s, 34 * s); paint(ctx, hx(col or "#6fbf73"), INK, 3)
+        _text(ctx, "$", 0, -80 * s, 60 * s, hx("#1d5e2a"))
+    elif ty in ("envelope", "badge", "keys", "box", "gift", "bag", "suitcase", "photo_frame", "clipboard", "syringe"):
+        if ty == "envelope":
+            ctx.rectangle(-160 * s, -200 * s, 320 * s, 200 * s); paint(ctx, hx(col or "#f4efe6"), INK, 4)
+            poly(ctx, [(-160 * s, -200 * s), (0, -90 * s), (160 * s, -200 * s)], close=False); stroke(ctx, INK, 4)
+        elif ty == "badge":
+            ctx.rectangle(-90 * s, -240 * s, 180 * s, 240 * s); paint(ctx, hx("#ffffff"), INK, 4)
+            ctx.rectangle(-90 * s, -240 * s, 180 * s, 50 * s); paint(ctx, hx(col or "#2a5d7c"))
+            ellipse(ctx, 0, -130 * s, 40 * s, 46 * s); paint(ctx, hx(skin), INK, 3)
+            _text(ctx, p["text"] or "RN", 0, -30 * s, 30 * s, hx("#111"), maxw=160 * s)
+        elif ty == "keys":
+            ctx.new_path(); ctx.arc(0, -120 * s, 40 * s, 0, 6.3); stroke(ctx, hx("#b8b8b8"), 10 * s)
+            ctx.rectangle(-10 * s, -80 * s, 20 * s, 120 * s); paint(ctx, hx(col or "#d4af37"), INK, 3)
+        elif ty in ("box", "gift", "suitcase", "bag"):
+            wd, hg = {"box": (300, 220), "gift": (240, 220), "suitcase": (300, 380), "bag": (260, 220)}[ty]
+            ctx.rectangle(-wd / 2 * s, -hg * s, wd * s, hg * s); paint(ctx, hx(col or {"box": "#c69c6d", "gift": "#c0392b", "suitcase": "#3a3a44", "bag": "#8a3b2f"}[ty]), INK, 4)
+            if ty == "gift":
+                ctx.rectangle(-15 * s, -hg * s, 30 * s, hg * s); paint(ctx, hx("#ffd23f"))
+            if ty in ("suitcase", "bag"):
+                ctx.new_path(); ctx.arc(0, -hg * s, 50 * s, math.pi, 2 * math.pi); stroke(ctx, INK, 10 * s)
+            if p["text"]:
+                _text(ctx, p["text"], 0, -hg / 2 * s, 34 * s, hx("#111"), maxw=(wd - 20) * s)
+        elif ty == "photo_frame":
+            ctx.rectangle(-150 * s, -220 * s, 300 * s, 220 * s); paint(ctx, hx("#8a5a36"), INK, 4)
+            ctx.rectangle(-125 * s, -195 * s, 250 * s, 170 * s); paint(ctx, hx("#bfe4ff"))
+            for k in range(2):
+                ellipse(ctx, (-40 + k * 80) * s, -130 * s, 26 * s, 30 * s); paint(ctx, hx(SKINS[k]), INK, 2)
+        elif ty == "clipboard":
+            ctx.rectangle(-110 * s, -300 * s, 220 * s, 300 * s); paint(ctx, hx("#c69c6d"), INK, 4)
+            ctx.rectangle(-90 * s, -270 * s, 180 * s, 250 * s); paint(ctx, hx("#ffffff"))
+            for k in range(5):
+                ctx.rectangle(-70 * s, (-240 + k * 40) * s, 140 * s, 10 * s); paint(ctx, hx("#9aa8b6"))
+        elif ty == "syringe":
+            ctx.rectangle(-200 * s, -40 * s, 320 * s, 40 * s); paint(ctx, hx("#eef8ff", 0.9), INK, 3)
+            ctx.rectangle(120 * s, -26 * s, 120 * s, 10 * s); paint(ctx, hx("#c0c0c0"))
+    elif ty == "cross":
+        ctx.rectangle(-20 * s, -300 * s, 40 * s, 300 * s); paint(ctx, hx(col or "#8a5a36"), INK, 3)
+        ctx.rectangle(-90 * s, -230 * s, 180 * s, 40 * s); paint(ctx, hx(col or "#8a5a36"), INK, 3)
+    elif ty == "balloons":
+        for k in range(3):
+            bx, by = (-80 + k * 80) * s, (-420 - (k % 2) * 60 + math.sin(t * 2 + k) * 10) * s
+            ctx.new_path(); ctx.move_to(0, 0); ctx.line_to(bx, by + 60 * s); stroke(ctx, INK, 2)
+            ellipse(ctx, bx, by, 55 * s, 68 * s); paint(ctx, hx(["#ff6b8b", "#ffd23f", "#7bdff2"][k]), INK, 3)
+    elif ty == "tree":
+        ctx.rectangle(-25 * s, -260 * s, 50 * s, 260 * s); paint(ctx, hx("#6d4428"), INK, 3)
+        ellipse(ctx, 0, -380 * s, 170 * s, 160 * s); paint(ctx, hx(col or ("#3f8f55" if o["time"] == "day" else "#1d3b2a")), INK, 3)
+    elif ty in ("rain", "snow"):
+        ctx.restore(); ctx.save()
+        rnd = random.Random(int(t * 24) if ty == "rain" else 3)
+        for _ in range(240 if ty == "rain" else 140):
+            x, y = rnd.random() * W, (rnd.random() * H + (0 if ty == "rain" else t * 80)) % H
+            if ty == "rain":
+                ctx.move_to(x, y); ctx.line_to(x - 10, y + 34)
+            else:
+                ctx.new_sub_path(); ctx.arc(x + math.sin(t + y) * 10, y, 5, 0, 6.3)
+        if ty == "rain":
+            ctx.set_source_rgba(0.8, 0.85, 1, 0.45); ctx.set_line_width(2); ctx.stroke()
+        else:
+            ctx.set_source_rgba(1, 1, 1, 0.9); ctx.fill()
+    elif ty in ("sun", "moon"):
+        ctx.arc(0, 0, 80 * s, 0, 6.3); paint(ctx, hx("#fff3b0" if ty == "sun" else "#fff4c8"))
+    elif ty == "lightning":
+        if (t * 1.3) % 1 < 0.12:
+            ctx.restore(); ctx.save(); ctx.rectangle(0, 0, W, H); ctx.set_source_rgba(1, 1, 1, 0.5); ctx.fill()
+    elif ty == "spotlight":
+        ctx.arc(0, 0, 300 * s, 0, 6.3); paint(ctx, hx("#fff3c0", 0.22))
+    ctx.restore()
+
+
+def render_custom(spec: dict, t: float, opts: dict | None = None) -> np.ndarray:
+    """A picture the bot designed itself (spec from clean_spec), drawn in the show's style."""
+    o = {"time": "day", "hour": 14, "minute": 0, "skin": "#8d5524", "scrubs": "#4a8fd6", "text": "", "seed": 0}
+    o.update({k: v for k, v in (opts or {}).items() if v is not None})
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+    ctx = cairo.Context(surf)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    _bg_custom(ctx, spec.get("background", "plain"), t, o)
+    for p in sorted(spec.get("parts", []), key=lambda p: p["y"]):      # far things first
+        try:
+            _part(ctx, p, t, o)
+        except Exception as e:                                          # one bad part never breaks the frame
+            print(f"[moments] part {p.get('type')} skipped: {e}")
+    if spec.get("caption"):
+        ctx.rectangle(0, 0, W, 110); paint(ctx, hx("#000000", 0.55))
+        _text(ctx, spec["caption"].upper(), W / 2, 75, 54, hx("#ffffff"), maxw=W - 100)
+    g = cairo.RadialGradient(W / 2, H / 2, 380, W / 2, H / 2, 1250)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0.02, 0.02, 0.06, 0.35)
+    ctx.rectangle(0, 0, W, H); ctx.set_source(g); ctx.fill()
+    surf.flush()
+    a = np.ndarray((H, W, 4), np.uint8, surf.get_data(), strides=(surf.get_stride(), 4, 1))
+    return np.ascontiguousarray(a[..., [2, 1, 0]])

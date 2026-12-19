@@ -330,6 +330,8 @@ class Episode:
                   mouth=voices.mouth_track(a, self.fps), block=block)
         # OWNER RULE: show what is narrated - the writer's "moment", or one found from the words
         mom = ln.get("moment") if ln.get("moment") in moments.MOMENTS else None
+        if str(ln.get("moment") or "").startswith("pic:") and ln["moment"][4:] in (self.b.get("pictures") or {}):
+            mom = ln["moment"]                     # a picture the bot designed itself
         if ln["who"] == NARRATOR:
             if not mom and not (isinstance(ln.get("show"), dict) and ln["show"].get("set") in self.sets):
                 mom = moments.pick_moment(ln["text"])
@@ -337,8 +339,9 @@ class Episode:
                 ev["show_set"], ev["show_chars"] = self._show_for(ln, block)
         if mom:
             ev["moment"] = mom
-            if not ln.get("sfx"):
-                self.audio_parts.append((max(0.0, start - 0.1), sound.sfx(moments.sound_for(mom), len(self.events)), 0.55))
+            snd = (self.b["pictures"][mom[4:]]["spec"].get("sound") if mom.startswith("pic:") else moments.sound_for(mom))
+            if not ln.get("sfx") and snd:
+                self.audio_parts.append((max(0.0, start - 0.1), sound.sfx(snd, len(self.events)), 0.55))
         self.events.append(ev)
         self.t = end + (NGAP if ln["who"] == NARRATOR else GAP)
         return ev
@@ -515,7 +518,10 @@ class Episode:
                 "scrubs": marie.get("top", "#1f2b4d"), "text": ln["text"] if ln.get("who") != NARRATOR else "",
                 "caller": ln.get("caller"), "seed": k, "hospital": (self.hospital or "").upper()}
         lt = max(0.0, t - ln["start"] + 0.2)
-        f = moments.render(ln["moment"], lt, opts)
+        if ln["moment"].startswith("pic:"):
+            f = moments.render_custom(self.b["pictures"][ln["moment"][4:]]["spec"], lt, opts)
+        else:
+            f = moments.render(ln["moment"], lt, opts)
         z = 1.0 + 0.04 * min(1.0, lt / 6.0)
         M = np.float32([[z, 0, W / 2 - W / 2 * z], [0, z, H / 2 - H / 2 * z]])
         f = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)

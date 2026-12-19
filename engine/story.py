@@ -59,6 +59,9 @@ RULES = """SHOW RULES (from the owner, always follow):
   a break -> coffee; sleeping -> sleeping; rain -> rain_street; the elevator -> elevator; family waiting
   -> waiting_room; a dinner date -> restaurant; a kiss or romance -> heart; outside the hospital ->
   hospital_outside. Every action the narrator describes gets the moment that shows it.
+  NEVER LIMITED TO THIS LIST: when nothing in it fits (a birthday party, a police car, a wheelchair at
+  discharge, a funeral, a graduation, a fight in the parking lot...), set "moment": "custom" and describe
+  the picture in "picture" - the show draws a NEW picture for it in code and keeps it for later episodes.
 - SENSE OF TIME (owner rule): every scene has a story clock ("clock": "HH:MM", 24-hour). The clock moves
   forward through the episode and matches what is said: a graveyard/night shift is between 23:00 and
   07:00 (dark outside, night lighting), a day shift 07:00-19:00, mornings are morning, evenings are
@@ -367,7 +370,9 @@ narration talks about a place or person that is not already on screen, so the pi
   "style": "say|shout|whisper|thought" (thought = inner voice shown as a thought bubble),
   "expr": one of {puppet.EXPRS}, "pose": one of {puppet.POSES},
   "moment": "for a line that describes something happening, what the screen shows (owner rule, see SHOW WHAT IS
-             NARRATED): one of {moments.NAMES} - narrator lines mostly; leave empty for normal dialogue",
+             NARRATED): one of {moments.NAMES}, or "custom" when none fits (then fill "picture") - narrator lines mostly;
+             leave empty for normal dialogue",
+  "picture": "when moment is 'custom': what the new picture must show, in one sentence (who/what/where)",
   "caller": "for phone_call / phone_text moments: the name on the phone screen (optional)",
   "to": "character id they speak to (optional)", "sfx": "optional sound: door|phone_ring|text_ping|footsteps|heels|monitor_alarm|pager|overhead_page|slam|slap|gasp|dramatic_sting|crowd_gasp|car_horn|rain|kiss|glass_clink|cash_register|heartbeat"}}
 Rules: real, sharp, funny-when-it-fits dialogue; each character sounds like THEMSELF; subtext and tension; the narrator only
@@ -467,6 +472,66 @@ def fix_story_time(scenes: list[dict]) -> None:
         prev = clock
 
 
+# ---------------------------------------------------------------- OWNER RULE: the bot makes its own pictures
+def _words(s: str) -> set:
+    return {w for w in re.findall(r"[a-z]{3,}", s.lower()) if w not in {"the", "and", "with", "her", "his", "for", "from", "into", "she", "him"}}
+
+
+def design_pictures(bible: dict, ol: dict, model: str) -> None:
+    """Every line marked moment 'custom' gets a picture: an earlier one from the library if it shows the same
+    thing, otherwise Gemini lays out a new one from the drawing kit (engine/moments.py) and it's saved in the
+    bible under "pictures" for later episodes. If anything fails, the line falls back to the built-in pictures."""
+    lib = bible.setdefault("pictures", {})
+    todo = []
+    for sc in ol.get("scenes", []):
+        for ln in sc.get("lines", []):
+            if ln.get("moment") == "custom":
+                todo.append((ln, sc))
+    if not todo:
+        return
+    need = []
+    for ln, sc in todo:
+        want = _words(ln.get("picture") or ln["text"])
+        best, score = None, 0.0
+        for slug, pic in lib.items():                      # reuse a picture that shows the same thing
+            have = _words(pic.get("desc", ""))
+            j = len(want & have) / max(1, len(want | have))
+            if j > score:
+                best, score = slug, j
+        if best and score >= 0.6:
+            ln["moment"] = "pic:" + best
+        else:
+            need.append((ln, sc))
+    if need:
+        reqs = [{"n": i, "picture": ln.get("picture") or ln["text"], "place": sc.get("set"), "time": sc.get("time")}
+                for i, (ln, sc) in enumerate(need)]
+        out = ask(f"""You design simple flat cartoon pictures for the animated drama "Nurse Marie Pierre"
+(Marie: Haitian-born nurse, navy scrubs, braids; hospital: {bible.get('hospital', {}).get('name', 'St. Celestine')}, Brooklyn).
+Build each picture ONLY from this drawing kit:
+{moments.kit_text()}
+Coordinates: x 0 (left) .. 1 (right); y = where the part stands (its bottom), 0.15 (high) .. 1 (floor at the
+bottom); people/furniture usually stand at y 0.85-0.95; wall things (window, clock, sign, tv) at y 0.3-0.5.
+size 0.5-2 (1 = normal). Use 3-10 parts, a clear focal point, no overlaps that hide the action.
+The picture must show exactly what is described. Keep it PG-13 and never show blood or injuries.
+PICTURES TO DESIGN: {json.dumps(reqs, ensure_ascii=False)}
+Return JSON: {{"pictures": [{{"n": number, "slug": "short_snake_case_name", "background": "...",
+ "parts": [{{"type": "...", "x": 0.5, "y": 0.9, "size": 1, "color": "#hex or omit", "skin": "#hex or omit",
+ "pose": "stand", "facing": "right", "motion": "none", "text": "", "angle": 0}}], "sound": "one sound or ''",
+ "caption": "optional 1-4 word on-screen label or ''"}}]}}""", model, 0.6)
+        got = {p.get("n"): p for p in (out or {}).get("pictures", []) if isinstance(p, dict)}
+        for i, (ln, sc) in enumerate(need):
+            spec = moments.clean_spec(got.get(i))
+            if not spec:
+                ln["moment"] = None                        # the engine falls back to a built-in picture or the set
+                continue
+            slug = re.sub(r"[^a-z0-9_]", "", str(got[i].get("slug") or "").lower())[:40] or f"pic_{len(lib) + 1}"
+            while slug in lib:
+                slug += "_2"
+            lib[slug] = {"desc": ln.get("picture") or ln["text"], "spec": spec, "made_in_episode": ol.get("n")}
+            ln["moment"] = "pic:" + slug
+            print(f"[pictures] new picture '{slug}': {lib[slug]['desc'][:70]}")
+
+
 def _clean_line(ln: dict, ids: set, onstage: list) -> dict | None:
     text = re.sub(r"\s+", " ", str(ln.get("text", ""))).strip()
     text = re.sub(r"\*+|\[.*?\]|\(.*?\)", "", text).strip()
@@ -481,7 +546,8 @@ def _clean_line(ln: dict, ids: set, onstage: list) -> dict | None:
             "pose": ln.get("pose") if ln.get("pose") in puppet.POSES else "stand",
             "to": ln.get("to") if ln.get("to") in ids else None,
             "show": ln.get("show") if who == NARRATOR and isinstance(ln.get("show"), dict) else None,
-            "moment": ln.get("moment") if ln.get("moment") in moments.MOMENTS else None,
+            "moment": ln.get("moment") if ln.get("moment") in moments.MOMENTS or (ln.get("moment") == "custom" and ln.get("picture")) else None,
+            "picture": str(ln.get("picture") or "")[:200] or None,
             "caller": str(ln.get("caller") or "")[:40] or None,
             "sfx": str(ln.get("sfx") or "")[:20]}
 
@@ -523,6 +589,7 @@ def write_episode(bible: dict, n: int, minutes: float, model: str, weekday: str 
     if not ol["scenes"]:
         raise RuntimeError("the writer returned no dialogue")
     fix_story_time(ol["scenes"])                 # OWNER RULE: the picture's time follows the narrated time
+    design_pictures(bible, ol, model)            # OWNER RULE: new pictures for scenes the library can't show
     for k in ("recap", "intro"):                 # narrator lines: text + optional "show"
         items = []
         for x in ol.get(k) or []:
