@@ -7,7 +7,7 @@
 - Every episode carries a bigger lesson that teaches viewers something; stated at the end.
 - Narrator used when needed: recap, transitions, inner thoughts, the lesson.
 - 5 episodes a week, each opens with a recap of the previous one and continues the story; cliffhanger endings.
-- Episodes ~15 minutes (14-16). Posting every day at 7:00 PM New York; Short ~2 h later.
+- Episodes ~15 minutes (14-16). Posting every day at 5:00 AM New York; Short ~2 h later.
 - Episode order: "Previously on..." recap -> narrator introduces tonight's episode (title + setup) -> cold-open hook -> A/B plots -> lesson -> cliffhanger.
 - Narration should feel like real-life hospital drama: grounded, realistic workplace situations
   (short staffing, double shifts, write-ups, gossip, favoritism, burnout, new managers, patient

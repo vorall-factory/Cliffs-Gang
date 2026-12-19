@@ -49,7 +49,7 @@ def description(script: dict, cfg: dict) -> str:
     parts = [yt.get("description", script.get("logline", "")).strip(),
              f"📍 {cfg['show']['hospital']} · {cfg['show']['city']}",
              f"💡 Tonight's lesson: {script.get('lesson', '')}" if script.get("lesson") else "",
-             "🎬 New episodes every Monday to Friday at 7 PM (New York time). Subscribe so you never miss what happens next.",
+             "🎬 A new episode every day at 5 AM (New York time). Subscribe so you never miss what happens next.",
              "This is a fictional animated drama. All characters, the hospital and events are fictional; nothing here is medical advice.",
              " ".join((yt.get("hashtags") or ["#NurseMariePierre"])[:3])]
     return "\n\n".join(p for p in parts if p)[:4900]
@@ -108,6 +108,20 @@ def run(args) -> int:
     write_state = (lambda o: None) if args.dry_run else (lambda o: write("state.json", o))
 
     state = read("state.json", {"history": []})
+    if drive and not args.dry_run:            # comment replies once a day, from the daily episode run
+        try:
+            from . import comments
+            cs = drive.read_json(folder, "comments.json", {"handled": [], "recent_replies": []})
+            if not isinstance(cs, dict):
+                cs = {}
+            cres = comments.run(google_io.YouTube(YT_SECRET), cfg, cs,
+                                comments._context(cfg, read("bible.json", {}) or {}, state))
+            drive.write_json(folder, "comments.json", cs)
+            html = comments.email_html(cres)
+            if html:
+                google_io.send_email(cfg["alert_email"], "Nurse Marie Pierre: comments need you", html)
+        except Exception as e:
+            print(f"[comments] skipped this run: {e}")   # never allowed to stop the episode
     bible = read("bible.json", None)
     if not bible:
         print("[story] writing the show bible...")

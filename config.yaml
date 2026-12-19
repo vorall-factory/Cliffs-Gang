@@ -10,7 +10,7 @@ show:
 schedule:
   timezone: "America/New_York"
   days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-  publish_time: "19:00"
+  publish_time: "05:00"
   minutes: 15                     # target episode length
   short_delay_hours: 2            # vertical Short goes up this long after the episode
   min_review_hours: 0.5           # earliest a new episode can go public after upload

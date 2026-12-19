@@ -422,7 +422,7 @@ class Episode:
             self.t += 1.4
             self._line({"who": NARRATOR, "text": s["next_time"]}, b)
             self._close(b)
-        b = self._block("end", None, "night", card=("Subscribe", "New episodes Mon–Fri · 7 PM"))
+        b = self._block("end", None, "night", card=("Subscribe", "New episode every day · 5 AM"))
         self.audio_parts.append((self.t, sound.theme(6.0), 0.8))
         self.t += 9.0
         self._close(b)

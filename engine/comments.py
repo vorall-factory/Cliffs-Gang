@@ -43,7 +43,7 @@ For each comment decide:
 Reply rules:
 - Same language as the comment. Short: 4 to 25 words. One emoji at most.
 - Play along with theories and team-picking, but NEVER reveal or hint at what happens next; tease instead
-  ("You'll have to watch Monday 👀"). Never invent plot facts that haven't aired.
+  ("You'll have to watch tomorrow 👀"). Never invent plot facts that haven't aired.
 - The show is fiction: never give medical advice, never claim the story is real.
 - Never include links, never ask them to subscribe, never mention AI or a bot.
 - Answer what they said; ask a light question back only sometimes.
@@ -72,6 +72,11 @@ def _context(cfg: dict, bible: dict, state: dict) -> dict:
 
 def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
     ccfg = cfg.get("comments", {})
+    today = dt.datetime.now(dt.timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo(
+        cfg.get("schedule", {}).get("timezone", "America/New_York"))).date().isoformat()
+    if cs.get("last_day") == today and not preview:
+        print("[comments] already answered today")
+        return {}
     limit = int(ccfg.get("max_per_run", 40))
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30 * int(ccfg.get("backlog_months", 6)))
     if not isinstance(cs.get("handled"), list):
@@ -115,6 +120,8 @@ def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
             break
     if not todo:
         print("[comments] nothing new to answer")
+        if not preview:
+            cs["last_day"] = today
         return {}
 
     titles = yt.video_titles(sorted({t["video"] for t in todo if t["video"]}))
@@ -166,6 +173,8 @@ def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
             seen.add(_norm(text))
 
     cs["handled"] = sorted(handled)[-20000:]
+    if not preview:
+        cs["last_day"] = today
     cs["recent_replies"] = recent_all[-300:]
     print(f"[comments] replied {len(replied)}, flagged {len(flagged)} for you, skipped {skipped}")
     return {"replied": replied, "flagged": flagged, "skipped": skipped}

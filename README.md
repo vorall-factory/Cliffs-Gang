@@ -1,7 +1,7 @@
 # Nurse Marie Pierre engine
 
 Fully automatic animated drama: **Nurse Marie Pierre**, a Haitian-born nurse at the fictional
-St. Celestine Memorial Hospital in Brooklyn. A new ~15-minute episode every Monday to Friday at 7 PM (New York),
+St. Celestine Memorial Hospital in Brooklyn. A new ~15-minute episode every day at 5 AM (New York),
 plus a vertical Short 2 hours later. Separate engine: its own repo, settings, Drive folder and Gemini key.
 
 What one run does (GitHub Actions, free):
@@ -23,6 +23,6 @@ Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, DRIVE_REFRESH_TOKEN, GEMINI_API
 YT_REFRESH_TOKEN (the Nurse Marie Pierre channel; scopes youtube.upload, youtube, youtube.force-ssl).
 
 ## Comment replies
-`.github/workflows/comments.yml` runs Mon, Wed and Fri at 9:53 PM New York and runs `python -m engine.comments`.
+Comment replies run once a day inside the daily episode run (and `.github/workflows/comments.yml` still runs Mon, Wed, Fri at 9:53 PM; it does nothing on days already answered).
 It replies as the show's team, never reveals unaired story, and never answers health questions (those are emailed to you).
 Run it by hand with **preview** ticked to see the replies without posting. Its memory is `comments.json` in the Drive folder.
