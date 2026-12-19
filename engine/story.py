@@ -309,7 +309,7 @@ Return JSON:
  "thumbnail": {{"text": "2-4 punchy words", "character": "id", "expr": one of {puppet.EXPRS}, "other": "optional second id"}},
  "youtube": {{"title": "max 70 chars, includes 'Ep. {n}', curiosity-driven, no clickbait lies",
              "description": "3 short paragraphs teasing the episode (no spoilers of the cliffhanger)",
-             "tags": ["12-18 tags"], "hashtags": ["#NurseMariePierre", "...2 more"]}}
+             "tags": ["30-40 search tags that people who would enjoy THIS video actually type on YouTube: strictly about this video's topic, no random, generic or unrelated words, no other creators' names (the show, hospital drama, nurse story, this episode's situations)"], "hashtags": ["#NurseMariePierre", "...2 more"]}}
 }}
 Scene words must add up to about {words - 150}.""", model)
     return out

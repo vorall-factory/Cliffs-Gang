@@ -59,9 +59,10 @@ def yt_tags(raw: list) -> list[str]:
     out, total = [], 0
     for t in list(raw) + ["Nurse Marie Pierre", "hospital drama", "animated series", "nurse story"]:
         t = str(t).replace("<", "").replace(">", "").replace("#", "").strip()
-        if t and t.lower() not in {x.lower() for x in out} and total + len(t) + 3 <= 480:
+        cost = len(t) + (2 if " " in t else 0) + 1          # YouTube's count: quotes around multi-word tags
+        if t and t.lower() not in {x.lower() for x in out} and total + cost <= 490:
             out.append(t)
-            total += len(t) + 3
+            total += cost
     return out
 
 
