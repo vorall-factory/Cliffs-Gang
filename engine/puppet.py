@@ -270,7 +270,6 @@ def hair_front(ctx, spec):
         if st == "ponytail":
             ctx.rectangle(56, -50, 18, 14); paint(ctx, hx(spec.get("accent", "#e04a6a")))
     elif st == "curly":
-        rnd = random.Random(8)
         for i in range(26):
             a = math.pi + i / 25 * math.pi
             ellipse(ctx, 64 * math.cos(a), -20 + 70 * math.sin(a), 22, 20)

@@ -381,8 +381,7 @@ def _m_patient_bed(ctx, t, o):
 
 def _m_iv_drip(ctx, t, o):
     ctx.rectangle(0, 0, W, H); paint(ctx, lin(0, 0, 0, H, [(0, hx("#dfeef0")), (1, hx("#b9d6d2"))]))
-    s = 2.2
-    x, top = 700, 40
+    x = 700
     ctx.new_path(); ctx.move_to(x, 0); ctx.line_to(x, 120); stroke(ctx, hx("#9aa3ab"), 16)
     smooth(ctx, [(x - 160, 120), (x + 160, 120), (x + 170, 520), (x - 170, 520)], t=0.25); paint(ctx, hx("#eef8ff", 0.95), hx("#7aa6c2"), 6)
     lvl = 300 + (t * 3) % 30
