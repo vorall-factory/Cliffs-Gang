@@ -407,6 +407,10 @@ a "moment" so the viewer SEES it; times of day said in the lines must match the 
 hit each scene's word count;
 the last scene in this batch must flow into the next one.
 Return JSON: {{"scenes": [{{"n": scene number, "lines": [...]}}]}}"""
+    if bible.get("_recent_moments"):                  # OWNER RULE: new pictures instead of the same ones again
+        prompt += ("\nPICTURES USED IN THE LAST 2 EPISODES: " + ", ".join(bible["_recent_moments"]) +
+                   " - for these, prefer \"custom\" with a NEW picture description (different place, angle or details), "
+                   "unless the exact same thing is really happening again.")
     out = _as_dict(ask(prompt, model), "scenes")
     got = _scene_lines(out, idx)
     if not any(got.values()):                    # unusable answer: ask once more before giving up on these scenes

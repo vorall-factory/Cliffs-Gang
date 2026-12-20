@@ -10,6 +10,7 @@ yellow caption box. Every scene has its own ambience and the script's sound effe
 from __future__ import annotations
 
 import math
+import random
 import os
 import re
 import subprocess
@@ -522,8 +523,13 @@ class Episode:
             f = moments.render_custom(self.b["pictures"][ln["moment"][4:]]["spec"], lt, opts)
         else:
             f = moments.render(ln["moment"], lt, opts)
-        z = 1.0 + 0.04 * min(1.0, lt / 6.0)
-        M = np.float32([[z, 0, W / 2 - W / 2 * z], [0, z, H / 2 - H / 2 * z]])
+        # OWNER RULE: the same picture never looks the same twice - each line gets its own camera:
+        # a different starting zoom, focus point and direction (push in or pull back)
+        cr = random.Random(k * 31 + 7)
+        z0, cx, cy = cr.uniform(1.0, 1.1), W / 2 + cr.uniform(-110, 110), H / 2 + cr.uniform(-60, 60)
+        z = z0 + (0.05 if cr.random() < 0.7 else -0.04) * min(1.0, lt / 6.0)
+        z = max(1.0, z)
+        M = np.float32([[z, 0, cx - cx * z], [0, z, cy - cy * z]])
         f = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         if b["kind"] == "scene":
             paste(f, show_bug(self.s["n"]), 30, 26)

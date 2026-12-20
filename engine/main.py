@@ -171,7 +171,10 @@ def run(args) -> int:
         print(f"[story] using the saved draft of episode {n}: \"{script['title']}\"")
         story.remove_haiti(bible, script)
     else:
+        # OWNER RULE: don't lean on the same pictures episode after episode
+        bible["_recent_moments"] = sorted({m for h in state["history"][-2:] for m in (h.get("moments") or [])})
         script = story.write_episode(bible, n, cfg["schedule"]["minutes"], model, weekday)
+        bible.pop("_recent_moments", None)
         write(f"draft_ep_{n}.json", script)
         write("bible.json", bible)             # new characters/sets the episode introduced
     if not script.get("plain_checked"):          # OWNER RULE: easy to understand for everyone (engine/plain.py)
@@ -208,7 +211,9 @@ def run(args) -> int:
         entry = {"n": n, "slot_day": slot.astimezone(tz).date().isoformat(), "video_id": vid, "title": title,
                  "publish_at": slot.isoformat(), "made": now.isoformat(), "last_set": script["scenes"][-1]["set"],
                  "last_chars": script["scenes"][-1].get("characters", [])[:3],
-                 "logline": script.get("logline", ""), "cliffhanger": script.get("cliffhanger", "")}
+                 "logline": script.get("logline", ""), "cliffhanger": script.get("cliffhanger", ""),
+                 "moments": sorted({ln.get("moment") for sc in script.get("scenes", []) for ln in sc.get("lines", [])
+                                    if isinstance(ln, dict) and ln.get("moment") and not str(ln.get("moment")).startswith("pic:")})}
         state["history"].append(entry)
         write_state(state)                      # saved first: a later error can never cause a double upload
         try:
