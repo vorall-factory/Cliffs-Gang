@@ -56,6 +56,11 @@ COMMENTS:
 {comments}
 """
 
+# OWNER RULE (all channels): easy to understand - every reply in plain everyday words.
+PROMPT += ("\n\nEVERY REPLY: use simple everyday words that anyone understands on first read - even a person who "
+           "never went to school. Short, clear sentences. Same warmth and care - simple words, not less effort.")
+
+
 
 def _norm(t: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()

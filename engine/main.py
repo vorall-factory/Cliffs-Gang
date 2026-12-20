@@ -174,6 +174,10 @@ def run(args) -> int:
         script = story.write_episode(bible, n, cfg["schedule"]["minutes"], model, weekday)
         write(f"draft_ep_{n}.json", script)
         write("bible.json", bible)             # new characters/sets the episode introduced
+    if not script.get("plain_checked"):          # OWNER RULE: easy to understand for everyone (engine/plain.py)
+        story.make_plain(script, model)
+        script["plain_checked"] = True
+        write(f"draft_ep_{n}.json", script)
     work = tempfile.mkdtemp(prefix="ep_")
     try:
         prev_set, prev_chars = None, []

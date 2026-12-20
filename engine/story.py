@@ -75,6 +75,20 @@ RULES = """SHOW RULES (from the owner, always follow):
 - Keep continuity perfect with the bible (names, relationships, secrets, who knows what).
 """
 
+# OWNER RULE (all channels): easy to understand - same quality, simpler words (engine/plain.py).
+from . import plain  # noqa: E402
+RULES += "\n" + plain.RULE + "\n- This applies to the narrator AND to every character's dialogue (a doctor can use a medical word, but someone explains it right away in plain words)."
+
+
+def make_plain(script: dict, model: str) -> None:
+    """Rewrite only the lines that read too hard, before the voices are recorded. Never raises."""
+    items = [ln for sc in script.get("scenes", []) if isinstance(sc, dict)
+             for ln in sc.get("lines", []) if isinstance(ln, dict) and ln.get("text")]
+    items += [ln for k in ("recap", "intro") for ln in (script.get(k) or []) if isinstance(ln, dict) and ln.get("text")]
+    plain.simplify(items, lambda p, m, temperature=0.4: _ask(p, m, temperature), model, "Nurse Marie Pierre",
+                   text_key="text", caption_key=None, label="episode")
+
+
 PUPPET_OPTIONS = f"""CHARACTER LOOK (pick from these only):
 build: {puppet.BUILDS}  hair: {puppet.HAIRS}  outfit: {puppet.OUTFITS}
 extras: {puppet.EXTRAS}
