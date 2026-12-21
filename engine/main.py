@@ -159,7 +159,9 @@ def run(args) -> int:
     weekday = DAYS[slot.astimezone(tz).weekday()]
     print(f"[engine] episode {n} for {slot.astimezone(tz):%a %b %d %I:%M %p}")
 
-    if not args.publish_now and not args.dry_run and slot - now > dt.timedelta(hours=30):
+    # WORK 2 DAYS AHEAD: episodes are uploaded scheduled up to 2 days before their 5 AM slot, so one bad day never
+    # means a missed episode - the next one is already waiting on YouTube.
+    if not args.publish_now and not args.dry_run and slot - now > dt.timedelta(hours=44):
         print(f"[engine] next slot is {slot.astimezone(tz):%a %b %d} - too early to make it, nothing to do")
         return 0
     script = None if args.rewrite else read(f"draft_ep_{n}.json", None)
