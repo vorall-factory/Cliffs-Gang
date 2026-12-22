@@ -12,13 +12,17 @@ opts: time (day|evening|night), hour, minute, skin, scrubs, text (for phone_text
 """
 from __future__ import annotations
 
+import json
 import math
 import random
 import re
+from functools import lru_cache
 
 import cairocffi as cairo
+import cv2
 import numpy as np
 
+from . import puppet
 from .puppet import ellipse, hx, lin, paint, poly, smooth, stroke
 
 W, H = 1920, 1080
@@ -193,15 +197,21 @@ def _wall_clock(ctx, x, y, r, hour, minute, spin=0.0):
     ctx.arc(x, y, r * 0.05, 0, 6.3); paint(ctx, hx("#b3202b"))
 
 
-def _text(ctx, s, x, y, size, col, bold=True, center=True, maxw=None):
+def _text(ctx, s, x, y, size, col, bold=True, center=True, maxw=None, edge=False):
     ctx.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
     ctx.set_font_size(size)
     xb, yb, tw, th, _, _ = ctx.text_extents(s)
     if maxw and tw > maxw:                                   # shrink to fit (e.g. long names on a phone screen)
         ctx.set_font_size(size * maxw / tw)
         xb, yb, tw, th, _, _ = ctx.text_extents(s)
+    if edge:                                                 # an outline, so the words read on any background
+        ctx.move_to(x - tw / 2 - xb if center else x, y); ctx.text_path(s)
+        light = 0.3 * col[0] + 0.59 * col[1] + 0.11 * col[2] > 0.5
+        ctx.set_source_rgba(*((0.06, 0.1, 0.16, 1) if light else (1, 1, 1, 1)))
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND); ctx.set_line_width(max(6, size * 0.16)); ctx.stroke()
     ctx.move_to(x - tw / 2 - xb if center else x, y)
     ctx.set_source_rgba(*col); ctx.show_text(s)
+    ctx.new_path()                                          # or the next circle drawn gets a stray line from the text
 
 
 def _ecg(ctx, x0, y0, w, h, t, col, speed=380, flat=False, fast=False):
@@ -227,7 +237,19 @@ def _ecg(ctx, x0, y0, w, h, t, col, speed=380, flat=False, fast=False):
     ctx.arc(px, py, 9, 0, 6.3); paint(ctx, hx("#ffffff", 0.9))
 
 
-def _monitor(ctx, x, y, w, h, t, alarm=False):
+def _said_vitals(text: str) -> dict:
+    """Heart rate, oxygen and blood pressure written as numbers in a text ("BP: 70/40 HR: 132")."""
+    bp = re.search(r"\b(\d{2,3})\s?/\s?(\d{2,3})\b", text)
+    hr = re.search(r"(?:\bHR|heart rate|pulse)\D{0,14}(\d{2,3})\b", text, re.I)
+    ox = re.search(r"(?:SpO2|\bO2|oxygen|\bsats?)\D{0,14}(\d{2,3})\b", text, re.I) or re.search(r"\b(\d{2,3})\s?%", text)
+    got = {"bp": f"{bp[1]}/{bp[2]}" if bp and int(bp[1]) > int(bp[2]) else None, "hr": hr and hr[1], "ox": ox and ox[1] + "%"}
+    return {k: v for k, v in got.items() if v}
+
+
+def _monitor(ctx, x, y, w, h, t, alarm=False, vit=None):
+    vit = vit or {}
+    if (int(vit.get("hr", 80)) > 120 or int(vit.get("bp", "120/80").split("/")[0]) < 90 or int(vit.get("ox", "98%")[:-1]) < 90):
+        alarm = True                                         # numbers this bad always ring
     ctx.rectangle(x, y, w, h); paint(ctx, hx("#2b2f36"), INK, 5)
     ctx.rectangle(x + 16, y + 16, w - 32, h - 32); paint(ctx, hx("#06120d"))
     flash = alarm and (t * 2.5) % 1 < 0.5
@@ -235,11 +257,11 @@ def _monitor(ctx, x, y, w, h, t, alarm=False):
         ctx.rectangle(x + 16, y + 16, w - 32, h - 32); paint(ctx, hx("#ff2020", 0.35))
     _ecg(ctx, x + 26, y + 30, w * 0.62, h * 0.42, t, hx("#ff5050" if alarm else "#3dff7a"), flat=False, fast=alarm)
     sp = h * 0.18
-    _text(ctx, ("148" if alarm else "78"), x + w * 0.84, y + h * 0.33, sp * 1.4, hx("#ff5050" if alarm else "#3dff7a"))
+    _text(ctx, vit.get("hr") or ("148" if alarm else "78"), x + w * 0.84, y + h * 0.33, sp * 1.4, hx("#ff5050" if alarm else "#3dff7a"))
     _text(ctx, "HR", x + w * 0.84, y + h * 0.12 + 10, sp * 0.5, hx("#9fe8b5"))
-    _text(ctx, ("82%" if alarm else "98%"), x + w * 0.84, y + h * 0.62, sp * 1.1, hx("#5fd0ff"))
+    _text(ctx, vit.get("ox") or ("82%" if alarm else "98%"), x + w * 0.84, y + h * 0.62, sp * 1.1, hx("#5fd0ff"))
     _text(ctx, "SpO2", x + w * 0.84, y + h * 0.45, sp * 0.45, hx("#9fd8ff"))
-    _text(ctx, ("86/50" if alarm else "122/78"), x + w * 0.33, y + h * 0.86, sp * 0.9, hx("#ffd84d"))
+    _text(ctx, vit.get("bp") or ("86/50" if alarm else "122/78"), x + w * 0.33, y + h * 0.86, sp * 0.9, hx("#ffd84d"))
 
 
 def _iv_pole(ctx, x, top, bottom, t, drip=True):
@@ -283,32 +305,116 @@ def _bed(ctx, x, y, w, skin, blanket="#8fb8d8", t=0.0, eyes_closed=True):
     return (x + 300, y + 70 - breath)                                                    # the hand (IV goes here)
 
 
-def _person_side(ctx, x, ground, t, scrubs="#4a8fd6", skin="#8d5524", run=False, scale=1.0, hair="#1d120c"):
-    """A simple side-view figure walking/running (legs and arms swing)."""
-    sp = 9 if run else 5.5
-    ph = t * sp
-    sw = math.sin(ph) * (0.75 if run else 0.45)
-    s = scale
-    hip = (x, ground - 210 * s)
-    sh_ = (x + (14 if run else 4) * s, ground - 400 * s)
-    for k, sign in ((0, 1), (1, -1)):                       # legs
-        a = sw * sign
-        knee = (hip[0] + math.sin(a) * 95 * s, hip[1] + math.cos(a) * 95 * s)
-        foot = (knee[0] + math.sin(a - 0.3 * (1 if run else 0.5)) * 100 * s, ground)
-        ctx.new_path(); ctx.move_to(*hip); ctx.line_to(*knee); ctx.line_to(*foot)
-        stroke(ctx, hx(scrubs) if k else hx(scrubs, 0.85), 34 * s)
-        ellipse(ctx, foot[0] + 12 * s, ground - 6 * s, 26 * s, 12 * s); paint(ctx, hx("#f2f2f2"), INK, 3)
-    ctx.new_path(); ctx.move_to(*hip); ctx.line_to(*sh_); stroke(ctx, hx(scrubs), 70 * s)  # torso
-    for sign in (1, -1):                                    # arms
-        a = -sw * sign * 1.1
-        el = (sh_[0] + math.sin(a) * 80 * s, sh_[1] + math.cos(a) * 80 * s)
-        hd = (el[0] + math.sin(a + 0.8) * 70 * s, el[1] + math.cos(a + 0.8) * 70 * s)
-        ctx.new_path(); ctx.move_to(*sh_); ctx.line_to(*el); ctx.line_to(*hd); stroke(ctx, hx(scrubs), 24 * s)
-        ctx.arc(hd[0], hd[1], 13 * s, 0, 6.3); paint(ctx, hx(skin))
-    ellipse(ctx, sh_[0] + 8 * s, sh_[1] - 60 * s, 42 * s, 48 * s); paint(ctx, hx(skin), INK, 3)  # head
-    smooth(ctx, [(sh_[0] - 36 * s, sh_[1] - 60 * s), (sh_[0] - 20 * s, sh_[1] - 112 * s), (sh_[0] + 40 * s, sh_[1] - 112 * s),
-                 (sh_[0] + 48 * s, sh_[1] - 74 * s), (sh_[0] + 10 * s, sh_[1] - 88 * s)], t=0.4)
-    paint(ctx, hx(hair))
+# OWNER RULE (Dec 22, 2026): every person on screen is a real drawn character (engine/puppet.py): a face, two arms, two
+# legs. Never a stick figure, and never arms drawn on top of a body that already has arms.
+STREET = ["#7a5c99", "#c0392b", "#2f7d62", "#3b5b8c", "#b0712e"]
+
+
+@lru_cache(maxsize=96)
+def _puppet_surface(key: str, pose: str, expr: str, blink: bool, look: float, px: int, flip: bool, seated: bool):
+    img, an = puppet.render(json.loads(key), pose, expr, 0, blink, look, px, flip=flip)
+    fx, fy = an["feet"]
+    if seated:                                       # sitting, seen from the front: the thighs come toward us, so they look short
+        hip, knee = int(fy - 0.45 * px), int(fy - 0.23 * px)
+        thighs = cv2.resize(np.ascontiguousarray(img[hip:knee]), (img.shape[1], max(1, int((knee - hip) * 0.4))), interpolation=cv2.INTER_AREA)
+        fy -= (knee - hip) - thighs.shape[0]
+        img = np.vstack([img[:hip], thighs, img[knee:]])
+    h, w = img.shape[:2]
+    al = img[..., 3:4].astype(np.uint16)
+    bgra = np.dstack([(img[..., 2::-1].astype(np.uint16) * al // 255).astype(np.uint8), img[..., 3]])
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+    np.ndarray((h, w, 4), np.uint8, surf.get_data(), strides=(surf.get_stride(), 4, 1))[:] = bgra
+    surf.mark_dirty()
+    return surf, fx, fy
+
+
+def _who(ctx, spec, x, ground, height, t=0.0, pose="stand", expr="neutral", look=0.0, flip=False, seated=False, walk=0.0):
+    """One drawn character, feet at (x, ground), `height` tall. walk: 0 still, 1 walking, 1.6 running."""
+    surf, fx, fy = _puppet_surface(json.dumps(spec, sort_keys=True), pose, expr, ((t + x * 0.01) % 3.9) < 0.12, look,
+                                   int(round(height)), flip, seated)
+    ctx.save()
+    ellipse(ctx, x, ground, height * 0.17, height * 0.022); paint(ctx, hx("#000000", 0.22))
+    ctx.translate(x, ground - abs(math.sin(t * 5 * max(walk, 0.01))) * 12 * walk)
+    ctx.rotate(math.sin(t * 5 * walk) * 0.018 * walk)
+    ctx.set_source_surface(surf, -fx, -fy); ctx.paint()
+    ctx.restore()
+
+
+def _extra(seed: int, outfit: str = "casual", color: str | None = None, skin: str | None = None) -> dict:
+    """Someone who isn't in the cast (a visitor, another nurse, a doctor), always the same person for the same seed."""
+    r = random.Random(seed)
+    male = r.random() < 0.5
+    return {"name": "", "build": "male" if male else r.choice(["curvy", "slim"]), "skin": skin or r.choice(SKINS),
+            "hair": r.choice(["fade", "buzz", "waves", "curly"] if male else ["bun", "curly", "ponytail", "bob"]),
+            "hair_color": r.choice(["#1d120c", "#3b2416", "#2a1a12"]), "outfit": outfit, "top": color or r.choice(STREET),
+            "bottom": color if outfit == "scrubs" and color else "#3d4658", "shoes": "#4a4a50",
+            "extras": ["badge"] if outfit in ("scrubs", "coat") else []}
+
+
+def _staff(o, nth: int = 0) -> dict:
+    """The nth staff member of this scene (Marie first when nobody is listed)."""
+    cast = {k: c["spec"] for k, c in (o.get("cast") or {}).items() if c["spec"].get("outfit") in ("scrubs", "coat")}
+    order = list(dict.fromkeys([c for c in (o.get("here") or []) if c in cast] + (["marie"] if "marie" in cast else [])))
+    return cast[order[nth]] if nth < len(order) else puppet.MARIE if nth == 0 else _extra(int(o.get("seed", 0)) + nth, "scrubs", "#3aa05a")
+
+
+def _named(o) -> list:
+    """The cast members a custom picture is about, in the order its description names them."""
+    want = str(o.get("desc") or "").lower()
+    cast = o.get("cast") or {}
+    parts = {cid: [w for w in re.findall(r"[a-z]{3,}", c["name"].lower()) if w not in ("nurse", "mrs", "miss")] for cid, c in cast.items()}
+    found = []
+    for cid, ws in parts.items():
+        own = [w for w in ws if w == ws[0] or not any(w in v for k, v in parts.items() if k != cid)]   # "Pierre" alone is nobody in particular
+        at = [m.start() for w in own for m in [re.search(rf"(?<![a-z]){w}(?![a-z])", want)] if m]
+        if at:
+            found.append((min(at), cid))
+    return [cid for _, cid in sorted(found)]
+
+
+FEEL = [("angry", r"ang(er|ry)|furious|rage|yell|shout|glar|confront"), ("crying", r"\b(cry|cries|crying|sob|tears)"),
+        ("shocked", r"shock|gasp|freez|frozen|wide eyes|stunned|horrif"), ("worried", r"worr|headache|panic|frantic|scared|afraid|nervous|tense|exhaust|urgent"),
+        ("happy", r"smil|laugh|happy|celebrat|relie|hug")]
+
+
+def _cast_parts(parts: list, o: dict) -> list:
+    """Who each drawn person is: the people the picture names first, extras in the picture's own colours after that. Also keeps
+    them off beds, words and each other. Far things first."""
+    cast, names = o.get("cast") or {}, _named(o)
+    want = str(o.get("desc") or "").lower()
+    feel = next((e for e, rx in FEEL if re.search(rx, want)), "neutral")
+    people = [p for p in parts if p["type"] in ("person", "nurse", "doctor") and p.get("pose") != "lie"]
+    fits = {"doctor": lambda s: s.get("outfit") == "coat", "nurse": lambda s: s.get("outfit") == "scrubs", "person": lambda s: True}
+    for ty in ("doctor", "nurse", "person"):
+        for p in [p for p in people if p["type"] == ty]:
+            cid = next((c for c in names if fits[ty](cast[c]["spec"])), None)
+            if cid:
+                names.remove(cid)
+                p["spec"], p["expr"] = cast[cid]["spec"], feel
+            else:
+                p["spec"] = _extra(int(p["x"] * 997), {"doctor": "coat", "nurse": "scrubs"}.get(ty, "casual"), p["color"] if ty != "doctor" else None, p["skin"])
+                p["expr"] = "neutral" if feel in ("happy", "angry") else feel
+            if p.get("pose") == "arms_up":
+                p["pose"] = ("hands_up" if feel in ("angry", "happy") or re.search(r"rais|hands up|throw|surrender|wav", want) else
+                             "point" if any(q["type"] in ("sign", "banner", "tv") for q in parts) else "stand")
+    for c in [c for c in parts if c["type"] == "clipboard"]:              # a clipboard near someone goes in their hand
+        near = min(people, key=lambda p: abs(p["x"] - c["x"]), default=None)
+        desk = any(q["type"] in ("desk", "counter", "table") and abs(q["x"] - c["x"]) < 0.3 * q["size"] for q in parts)
+        if near and not desk and abs(near["x"] - c["x"]) < 0.15 and near["pose"] in ("stand", "clipboard"):
+            near["pose"] = "clipboard"
+            parts.remove(c)
+    box = lambda p, w: (p["x"] - w * p["size"], p["x"] + w * p["size"])
+    busy = [(*box(p, 0.19 if p["type"] == "banner" else 0.115), p["y"] - 0.12 * p["size"], p["y"]) for p in parts
+            if p["type"] in ("sign", "banner") and p["text"]]
+    busy += [(*box(p, 0.2), 0.0, 1.0) for p in parts if p["type"] in ("patient_in_bed", "bed")]
+    for p in people:
+        p["size"] = min(p["size"], 1.5)
+        w, top = 0.075 * p["size"], p["y"] - 0.52 * p["size"]
+        free = lambda x: all(x + w <= l or x - w >= r or top >= b or p["y"] <= a for l, r, a, b in busy)
+        x = p["x"]
+        p["x"] = x if free(x) else next((q for q in sorted((i / 100 for i in range(8, 93)), key=lambda q: abs(q - x)) if free(q)), x)
+        busy.append((p["x"] - w, p["x"] + w, top, p["y"]))
+    return sorted(parts, key=lambda p: (p["type"] == "text", p["y"]))         # words last: nothing covers them
 
 
 def _car(ctx, x, ground, col="#c0392b", time="day", wheel_t=0.0, scale=1.0, ambulance=False, t=0.0):
@@ -352,8 +458,8 @@ def _car(ctx, x, ground, col="#c0392b", time="day", wheel_t=0.0, scale=1.0, ambu
         ellipse(ctx, x + 232 * s, ground - 78 * s, 12 * s, 14 * s); paint(ctx, hx("#fff6c0"))
 
 
-def _phone(ctx, x, y, w, h, skin):
-    ellipse(ctx, x + w * 0.5, y + h + 40, w * 0.7, 120); paint(ctx, hx(skin), INK, 4)          # hand
+def _phone(ctx, x, y, w, h):
+    ctx.rectangle(0, y + h - 30, W, H); paint(ctx, hx("#6d4c38"), INK, 4)                       # it stands on a table
     ctx.save(); ctx.new_path()
     r = 40
     ctx.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); ctx.arc(x + w - r, y + r, r, 1.5 * math.pi, 0)
@@ -393,18 +499,14 @@ def _m_iv_drip(ctx, t, o):
     for k in range(2):
         ph = (t * 1.3 + k * 0.5) % 1
         ellipse(ctx, x, 560 + ph * 100, 9, 13); paint(ctx, hx("#4aa8ff"))
-    smooth(ctx, [(x, 720), (x + 40, 900), (1150, 960), (1350, 820)], close=False, t=0.4); stroke(ctx, hx("#a8d8ff"), 10)
-    smooth(ctx, [(1180, 700), (1900, 620), (1920, 900), (1200, 960)], t=0.3); paint(ctx, hx(o["skin"]), INK, 5)  # forearm
-    ctx.save(); ctx.translate(1360, 810); ctx.rotate(-0.15)
-    ctx.rectangle(-70, -40, 140, 80); paint(ctx, hx("#ffffff", 0.95), INK, 3)                    # dressing
-    ctx.rectangle(-20, -12, 40, 24); paint(ctx, hx("#f6c84c"), INK, 3)                           # hub
-    ctx.restore()
+    smooth(ctx, [(x, 720), (x + 40, 860), (1000, 900), (1245, 790)], close=False, t=0.4); stroke(ctx, hx("#a8d8ff"), 10)
+    _who(ctx, dict(_extra(o["seed"], "gown", "#a9c8e4", o["skin"]), extras=[]), 1400, 1330, 1130, t, look=-1.0)    # the whole patient
     _night_tint(ctx, o["time"])
 
 
 def _m_heart_monitor(ctx, t, o, alarm=False):
     ctx.rectangle(0, 0, W, H); paint(ctx, hx("#141a20"))
-    _monitor(ctx, 160, 110, 1600, 860, t, alarm=alarm)
+    _monitor(ctx, 160, 110, 1600, 860, t, alarm=alarm, vit=_said_vitals(o.get("text") or ""))
     if alarm and (t * 2.5) % 1 < 0.5:
         ctx.rectangle(0, 0, W, H); ctx.set_source_rgba(1, 0, 0, 0.12); ctx.fill()
 
@@ -446,8 +548,8 @@ def _m_code_blue(ctx, t, o):
     ctx.rectangle(x + 40, 600, 120, 50); paint(ctx, hx("#f2c94c"), INK, 3)                       # defibrillator
     for wx in (x + 30, x + 270):
         ctx.arc(wx, 890, 20, 0, 6.3); paint(ctx, hx("#222"))
-    _person_side(ctx, x - 140, 960, t, o["scrubs"], o["skin"], run=True, scale=1.05)
-    _person_side(ctx, x + 430, 960, t + 0.3, "#3aa05a", SKINS[(o["seed"] + 2) % 6], run=True, scale=1.0)
+    _who(ctx, _staff(o), x - 120, 965, 700, t, expr="worried", look=1.0, walk=1.6)
+    _who(ctx, _staff(o, 1), x + 430, 965, 700, t + 0.3, expr="worried", look=1.0, walk=1.6)
     ctx.rectangle(560, 40, 800, 120); paint(ctx, hx("#0b0b0b", 0.85))
     if (t * 2) % 1 < 0.6:
         _text(ctx, "CODE BLUE", 960, 128, 84, hx("#ff4040"))
@@ -456,19 +558,14 @@ def _m_code_blue(ctx, t, o):
 def _m_stretcher(ctx, t, o):
     _hall(ctx, o["time"], offset=t * 0.6)
     x = 1500 - (t * 300) % (W + 1100)
-    ctx.rectangle(x - 380, 700, 760, 40); paint(ctx, hx("#c9cfd6"), INK, 4)
-    for wx in (x - 340, x + 320):
-        ctx.new_path(); ctx.move_to(wx, 740); ctx.line_to(wx, 880); stroke(ctx, hx("#9aa3ab"), 10)
-        ctx.arc(wx, 895, 18, 0, 6.3); paint(ctx, hx("#222"))
-    ellipse(ctx, x - 300, 660, 46, 52); paint(ctx, hx(SKINS[o["seed"] % 6]), INK, 4)
-    smooth(ctx, [(x - 250, 690), (x + 360, 670), (x + 370, 705), (x - 250, 705)], t=0.3); paint(ctx, hx("#ffffff"), INK, 4)
+    _bed(ctx, x - 380, 580, 760, SKINS[o["seed"] % 6], blanket="#ffffff", t=t)
     _iv_pole(ctx, x - 430, 380, 880, t)
-    _person_side(ctx, x + 520, 960, t, o["scrubs"], o["skin"], run=True)
+    _who(ctx, _staff(o), x + 500, 965, 700, t, expr="worried", look=-1.0, walk=1.4)
 
 
 def _m_hallway(ctx, t, o):
     _hall(ctx, o["time"], offset=t * 0.5)
-    _person_side(ctx, 960 + math.sin(t * 0.4) * 30, 980, t, o["scrubs"], o["skin"], run=False, scale=1.25)
+    _who(ctx, _staff(o), 960 + math.sin(t * 0.4) * 30, 1010, 800 + min(t, 8) * 8, t, walk=1.0)
 
 
 def _street(ctx, time, t, speed=0.0, ground=820, rain=False):
@@ -564,7 +661,7 @@ def _m_subway(ctx, t, o):
 
 def _m_phone_call(ctx, t, o):
     ctx.rectangle(0, 0, W, H); paint(ctx, lin(0, 0, 0, H, [(0, hx("#2a2140")), (1, hx("#5a3e6e"))]))
-    sx, sy, sw, shh = _phone(ctx, 760, 120, 400, 780, o["skin"])
+    sx, sy, sw, shh = _phone(ctx, 760, 120, 400, 780)
     _text(ctx, "Incoming call", sx + sw / 2, sy + 110, 34, hx("#666"), bold=False)
     _text(ctx, o.get("caller") or "Unknown", sx + sw / 2, sy + 180, 46, hx("#111"), maxw=sw - 30)
     ctx.arc(sx + sw / 2, sy + 330, 80, 0, 6.3); paint(ctx, hx("#c7c9d1"))
@@ -580,7 +677,7 @@ def _m_phone_call(ctx, t, o):
 
 def _m_phone_text(ctx, t, o):
     ctx.rectangle(0, 0, W, H); paint(ctx, lin(0, 0, 0, H, [(0, hx("#1f2a3a")), (1, hx("#3a5068"))]))
-    sx, sy, sw, shh = _phone(ctx, 740, 90, 440, 840, o["skin"])
+    sx, sy, sw, shh = _phone(ctx, 740, 90, 440, 840)
     ctx.rectangle(sx, sy, sw, 90); paint(ctx, hx("#e9ecf3"))
     _text(ctx, o.get("caller") or "Messages", sx + sw / 2, sy + 58, 34, hx("#222"), maxw=sw - 30)
     msgs = [m for m in re.split(r"(?<=[.!?])\s+", o.get("text") or "") if m][:3] or ["You there?", "We need to talk."]
@@ -630,9 +727,9 @@ def _m_charting(ctx, t, o):
     for k in range(3):
         for j in range(14):
             ctx.rectangle(300 + j * 95, 905 + k * 55, 80, 42); paint(ctx, hx("#22222a"))
-    for k, side in enumerate((-1, 1)):
-        bob = abs(math.sin(t * 9 + k)) * 18
-        ellipse(ctx, 960 + side * 260, 1000 - bob, 110, 60); paint(ctx, hx(o["skin"]), INK, 4)
+    k = int(t * 7)                                                                          # keys light up as she types
+    for j, row in (((k * 5) % 14, k % 3), ((k * 3 + 7) % 14, (k + 1) % 3)):
+        ctx.rectangle(300 + j * 95, 905 + row * 55, 80, 42); paint(ctx, hx("#7fd6cc"))
     _night_tint(ctx, o["time"])
 
 
@@ -693,8 +790,10 @@ def _m_sleeping(ctx, t, o):
 
 def _m_rain_street(ctx, t, o):
     _street(ctx, o["time"] if o["time"] != "day" else "evening", t, speed=60, rain=True)
-    _person_side(ctx, 600 + t * 40, 900, t, "#3a3a3a", o["skin"], run=False, scale=1.0)
-    smooth(ctx, [(520 + t * 40, 470), (600 + t * 40, 400), (700 + t * 40, 470)], t=0.5); paint(ctx, hx("#222"), INK, 3)  # umbrella
+    _who(ctx, dict(_staff(o), outfit="casual", top="#3a3f4a", bottom="#2b2f38", extras=[]), 600 + t * 40, 930, 560, t, expr="sad", look=0.5, walk=1.0)
+    ux = 600 + t * 40
+    ctx.new_path(); ctx.move_to(ux + 78, 640); ctx.line_to(ux + 78, 300); stroke(ctx, hx("#222"), 7)
+    smooth(ctx, [(ux - 90, 350), (ux + 70, 250), (ux + 230, 350)], t=0.5); paint(ctx, hx("#b3202b"), INK, 3)  # umbrella, over her head
 
 
 def _m_elevator(ctx, t, o):
@@ -723,11 +822,7 @@ def _m_waiting_room(ctx, t, o):
         ctx.new_path(); ctx.move_to(x + 20, 680); ctx.line_to(x + 20, 800); stroke(ctx, INK, 8)
         ctx.new_path(); ctx.move_to(x + 200, 680); ctx.line_to(x + 200, 800); stroke(ctx, INK, 8)
         if k in (1, 2, 4):                                                                 # worried family
-            sk = SKINS[(o["seed"] + k) % 6]
-            ctx.rectangle(x + 60, 470, 110, 190); paint(ctx, hx(["#7a5c99", "#c0392b", "#2f9e62", "#444", "#e08a3c"][k]), INK, 4)
-            bob = math.sin(t * 1.2 + k) * 4
-            ellipse(ctx, x + 115, 420 + bob, 46, 52); paint(ctx, hx(sk), INK, 4)
-            ctx.new_path(); ctx.arc(x + 115, 450 + bob, 12, math.pi + 0.4, 2 * math.pi - 0.4); stroke(ctx, INK, 3)
+            _who(ctx, _extra(o["seed"] * 7 + k), x + 110, 850, 620, t, "stand", "worried", seated=True)
     _night_tint(ctx, o["time"])
 
 
@@ -905,30 +1000,18 @@ def _part(ctx, p, t, o):
     ctx.translate(x0 + dx, y0 + dy)
     if rot: ctx.rotate(rot)
     if sc != 1.0: ctx.scale(sc, sc)
-    if p["facing"] == "left" and ty in ("person", "nurse", "doctor", "car", "ambulance", "police_car", "bus", "taxi", "bike", "wheelchair"):
+    if p["facing"] == "left" and ty in ("car", "ambulance", "police_car", "bus", "taxi", "bike", "wheelchair"):
         ctx.scale(-1, 1)
     if ty in ("person", "nurse", "doctor"):
         clothes = col or {"nurse": o.get("scrubs", "#1f2b4d"), "doctor": "#f4f4f4"}.get(ty, "#5a6b8c")
         pose = p["pose"]
         if pose == "lie":
             _bed(ctx, -380 * s, -250 * s, 760 * s, skin, blanket=clothes, t=t)
-        elif pose in ("sit", "kneel"):
-            ctx.scale(s * 0.9, s * 0.9)
-            ctx.rectangle(-60, -330, 120, 200); paint(ctx, hx(clothes), INK, 4)                       # torso
-            ctx.rectangle(-60, -150, 190, 60); paint(ctx, hx(clothes, 0.9), INK, 4)                   # thighs
-            ctx.rectangle(100, -150, 50, 150 if pose == "sit" else 60); paint(ctx, hx(clothes, 0.9), INK, 4)
-            ellipse(ctx, 0, -400, 50, 58); paint(ctx, hx(skin), INK, 4)
-            smooth(ctx, [(-50, -410), (-30, -470), (40, -470), (52, -420), (10, -440)], t=0.4); paint(ctx, hx("#1d120c"))
-            ctx.new_path(); ctx.move_to(40, -300); ctx.line_to(110, -200); stroke(ctx, hx(clothes), 26)
         else:
-            _person_side(ctx, 0, 0, t if pose in ("walk", "run") or "walk" in m else 0.0, clothes, skin,
-                         run=(pose == "run"), scale=s)
-            if pose == "arms_up":
-                for side in (-1, 1):
-                    ctx.new_path(); ctx.move_to(10 * s, -400 * s); ctx.line_to(side * 90 * s, -560 * s); stroke(ctx, hx(clothes), 24 * s)
-                    ctx.arc(side * 90 * s, -570 * s, 13 * s, 0, 6.3); paint(ctx, hx(skin))
-            if ty == "doctor":
-                ctx.new_path(); ctx.move_to(-20 * s, -380 * s); ctx.line_to(-30 * s, -220 * s); stroke(ctx, hx("#ffffff"), 30 * s)
+            _who(ctx, p.get("spec") or _extra(int(p["x"] * 997), {"nurse": "scrubs", "doctor": "coat"}.get(ty, "casual"), col, p["skin"]),
+                 0, 0, 540 * s, t, pose if pose in puppet.POSES else "stand", p.get("expr", "neutral"), look=-1.0 if p["facing"] == "left" else 1.0,
+                 flip=p["facing"] == "left" and pose == "point", seated=pose == "sit",
+                 walk=1.6 if pose == "run" else 1.0 if pose == "walk" or "walk" in m else 0.0)
     elif ty == "patient_in_bed":
         _bed(ctx, -380 * s, -250 * s, 760 * s, skin, blanket=col or "#8fb8d8", t=t)
     elif ty == "bed":
@@ -978,7 +1061,7 @@ def _part(ctx, p, t, o):
         ctx.rectangle(sx + 12 * s, sy + 30 * s, sw - 24 * s, sh_ - 60 * s); paint(ctx, hx("#f4f6fb"))
         if p["text"]: _text(ctx, p["text"], 0, sy + 120 * s, 24 * s, hx("#111"), maxw=sw - 40 * s)
     elif ty == "monitor":
-        _monitor(ctx, -170 * s, -240 * s, 340 * s, 240 * s, t, alarm=(col == "#ff0000"))
+        _monitor(ctx, -170 * s, -240 * s, 340 * s, 240 * s, t, alarm=(col == "#ff0000"), vit=o.get("vit"))
     elif ty == "iv_pole":
         _iv_pole(ctx, 0, -700 * s, 0, t)
     elif ty == "crash_cart":
@@ -1060,7 +1143,8 @@ def _part(ctx, p, t, o):
                 ctx.rectangle(wx * s, -260 * s, 80 * s, 70 * s); paint(ctx, hx("#ffd77a" if o["time"] != "day" else "#bfe4ff"), INK, 3)
     elif ty in ("sign", "banner", "text"):
         if ty == "text":
-            _text(ctx, p["text"] or "…", 0, 0, 90 * s, hx(col or "#ffffff"), maxw=W * 0.9)
+            room = max(200, 2 * min(x0, W - x0) - 80)               # stays inside the picture, wherever it is placed
+            _text(ctx, p["text"] or "…", 0, 0, 90 * s, hx(col or "#ffffff"), maxw=min(W * 0.9, room), edge=True)
         else:
             wd = 700 if ty == "banner" else 420
             ctx.rectangle(-wd / 2 * s, -120 * s, wd * s, 120 * s); paint(ctx, hx(col or ("#b3202b" if ty == "banner" else "#ffffff")), INK, 5)
@@ -1166,7 +1250,8 @@ def render_custom(spec: dict, t: float, opts: dict | None = None) -> np.ndarray:
     ctx = cairo.Context(surf)
     ctx.set_line_join(cairo.LINE_JOIN_ROUND); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
     _bg_custom(ctx, spec.get("background", "plain"), t, o)
-    for p in sorted(spec.get("parts", []), key=lambda p: p["y"]):      # far things first
+    o["vit"] = _said_vitals(" ".join(p["text"] for p in spec.get("parts", [])) + " " + str(spec.get("caption") or ""))
+    for p in _cast_parts([dict(p) for p in spec.get("parts", [])], o):
         try:
             _part(ctx, p, t, o)
         except Exception as e:                                          # one bad part never breaks the frame

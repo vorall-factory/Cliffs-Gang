@@ -263,6 +263,25 @@ class YouTube:
             _, resp = req.next_chunk(num_retries=5)
         return resp["id"]
 
+    def status(self, video_id: str) -> dict:
+        """{"privacyStatus": ..., "publishAt": ...} of a video, {} if it is gone."""
+        r = self.svc.videos().list(part="status", id=video_id).execute(num_retries=3)
+        return r["items"][0]["status"] if r.get("items") else {}
+
+    def retire(self, video_id: str):
+        """Take a replaced video out of the way without deleting it: private, and its publish time removed."""
+        self.svc.videos().update(part="status", body={"id": video_id, "status": {
+            "privacyStatus": "private", "selfDeclaredMadeForKids": False}}).execute(num_retries=3)
+
+    def in_playlist(self, video_id: str, playlist_id: str) -> list[str]:
+        """The playlist entries that hold this video (empty: it is not in there)."""
+        r = self.svc.playlistItems().list(part="id", playlistId=playlist_id, videoId=video_id).execute(num_retries=3)
+        return [i["id"] for i in r.get("items", [])]
+
+    def remove_from_playlist(self, video_id: str, playlist_id: str):
+        for item in self.in_playlist(video_id, playlist_id):
+            self.svc.playlistItems().delete(id=item).execute(num_retries=3)
+
     def set_thumbnail(self, video_id: str, jpg: str):
         self.svc.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(jpg, mimetype="image/jpeg")).execute(num_retries=3)
 

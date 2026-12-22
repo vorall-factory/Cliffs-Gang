@@ -517,10 +517,12 @@ class Episode:
         opts = {"time": b.get("time", "day"), "hour": b.get("hour", 10), "minute": b.get("minute", 0),
                 "skin": moments.SKINS[k % len(moments.SKINS)] if ln["moment"] in ("patient_bed", "iv_drip", "stretcher") else marie.get("skin", "#7a4a2e"),
                 "scrubs": marie.get("top", "#1f2b4d"), "text": ln["text"] if ln.get("who") != NARRATOR else "",
-                "caller": ln.get("caller"), "seed": k, "hospital": (self.hospital or "").upper()}
+                "caller": ln.get("caller"), "seed": k, "cast": {c: v for c, v in self.chars.items() if v.get("spec")},
+                "here": [c for c in (b.get("chars") or []) if isinstance(c, str)], "hospital": (self.hospital or "").upper()}
         lt = max(0.0, t - ln["start"] + 0.2)
         if ln["moment"].startswith("pic:"):
-            f = moments.render_custom(self.b["pictures"][ln["moment"][4:]]["spec"], lt, opts)
+            pic = self.b["pictures"][ln["moment"][4:]]
+            f = moments.render_custom(pic["spec"], lt, dict(opts, desc=pic.get("desc", "") + " " + ln["moment"][4:].replace("_", " ")))
         else:
             f = moments.render(ln["moment"], lt, opts)
         # OWNER RULE: the same picture never looks the same twice - each line gets its own camera:

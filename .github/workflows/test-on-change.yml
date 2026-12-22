@@ -44,5 +44,7 @@ jobs:
           pip install -q "torch<2.10" --index-url https://download.pytorch.org/whl/cpu
           pip install -q -r requirements.txt
           pip uninstall -y -q spacy-curated-transformers curated-transformers curated-tokenizers || true
+      - name: Everyone has two arms (every picture and pose)
+        run: python tests/people_check.py
       - name: Practice run (nothing is uploaded)
         run: python -m engine.main --dry-run --seconds 30

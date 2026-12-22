@@ -80,6 +80,86 @@ def yt_tags(raw: list, fill: list | None = None) -> list[str]:
     return out
 
 
+REMAKE_MIN = 20                    # a scheduled episode is only swapped if it is still this many minutes from going public
+
+
+def remake(args, cfg: dict, read, write_state) -> int:
+    """Make a scheduled episode again from its saved script with today's code, then swap it in: the new video takes the same
+    slot, and the old one is set to private (never deleted). An episode that is public, or about to be, is left alone."""
+    n = args.remake
+    state, bible, script = read("state.json", {"history": []}), read("bible.json", None), read(f"draft_ep_{n}.json", None)
+    entry = next((h for h in state["history"] if h.get("n") == n), None)
+    if not entry or not isinstance(bible, dict) or not isinstance(script, dict) or not script.get("scenes"):
+        raise SystemExit(f"[remake] episode {n} has no saved script or was never uploaded")
+    slot = dt.datetime.fromisoformat(entry["publish_at"])
+    yt = google_io.YouTube(YT_SECRET)
+
+    def can_swap(minutes: int) -> bool:
+        left = slot - dt.datetime.now(dt.timezone.utc)
+        return left > dt.timedelta(minutes=minutes) and yt.status(entry["video_id"]).get("privacyStatus") == "private"
+
+    if not can_swap(REMAKE_MIN + 75):
+        raise SystemExit(f"[remake] episode {n} is public or airs too soon to make again - left as it is")
+    print(f"[remake] episode {n}: \"{script.get('title', '')}\"")
+    script["n"] = n
+    story.remove_haiti(bible, script)
+    before = next((h for h in state["history"] if h.get("n") == n - 1), {})
+    work = tempfile.mkdtemp(prefix="remake_")
+    try:
+        ep = episode.Episode(script, bible, cfg.get("fps", 24)).build(before.get("last_set"), before.get("last_chars", []))
+        wav, mp4, jpg = (os.path.join(work, x) for x in ("ep.wav", "ep.mp4", "thumb.jpg"))
+        ep.write_audio(wav)
+        ep.render(mp4, wav)
+        episode.thumbnail(script, bible, jpg)
+        if not can_swap(REMAKE_MIN):
+            raise SystemExit(f"[remake] episode {n} is about to air - the new video was not uploaded")
+        tags = yt_tags(script.get("youtube", {}).get("tags", []), cfg.get("tag_fill"))
+        old, old_short = entry["video_id"], entry.get("short_id")
+        vid = yt.upload(mp4, {"title": entry["title"], "description": description(script, cfg), "tags": tags},
+                        slot.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), category_id="24")
+        entry.update(video_id=vid, replaced=entry.get("replaced", []) + [old])
+        write_state(state)                      # saved first: a later error can never cause a double upload
+
+        def playlist():
+            pl, _ = yt.channel_playlist([state["playlist"]] if state.get("playlist") else [])
+            state["playlist"] = pl
+            yt.add_to_playlist(vid, pl)
+            yt.remove_from_playlist(old, pl)
+
+        def short():
+            sm = os.path.join(work, "short.mp4")
+            episode.short(mp4, episode.cliffhanger_time(ep), 52, script["title"], sm)
+            spub = (slot + dt.timedelta(hours=cfg["schedule"].get("short_delay_hours", 2))).astimezone(dt.timezone.utc)
+            entry["short_id"] = yt.upload(sm, {
+                "title": f"{script['title']} 😳 Nurse Marie Pierre #shorts"[:100],
+                "description": f"▶️ Watch the FULL episode: https://youtu.be/{vid}\n\n#shorts #NurseMariePierre #hospitaldrama",
+                "tags": tags}, spub.strftime("%Y-%m-%dT%H:%M:%SZ"), category_id="24", notify=False)
+            if old_short:
+                entry["replaced"].append(old_short)
+                yt.retire(old_short)
+
+        report = [f"<p>🔁 <b>Ep. {n} was made again: {entry['title']}</b> - "
+                  f"<a href='https://studio.youtube.com/video/{vid}/edit'>open in Studio</a></p>"]
+        for label, step in (("old video set to private", lambda: yt.retire(old)), ("thumbnail", lambda: yt.set_thumbnail(vid, jpg)),
+                            ("playlist", playlist), ("Short", short)):
+            try:
+                step()
+                print(f"[remake] {label}: done")
+                report.append(f"<p>✅ {label}</p>")
+            except Exception as e:
+                print(f"[remake] {label} FAILED: {e}")
+                report.append(f"<p>⚠️ {label} did not work ({e}).</p>")
+        write_state(state)
+        try:
+            google_io.send_email(cfg["alert_email"], f"Nurse Marie Pierre: Ep. {n} replaced", "".join(report))
+        except Exception as e:
+            print("[remake] email failed:", e)
+        print(f"[remake] episode {n} is now {vid} (was {old}), public at {slot:%a %b %d %I:%M %p}")
+        return 0
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def run(args) -> int:
     cfg = load_cfg()
     model = cfg.get("gemini_model", "gemini-flash-latest")
@@ -121,6 +201,9 @@ def run(args) -> int:
     # state (episode log) only changes on real runs; the bible and drafts are always saved,
     # so the pilot you approve in a test run is exactly the one that airs
     write_state = (lambda o: None) if args.dry_run else (lambda o: write("state.json", o))
+
+    if args.remake:
+        return remake(args, cfg, read, write_state)
 
     state = read("state.json", {"history": []})
     if drive and not args.dry_run:            # comment replies once a day, from the daily episode run
@@ -270,6 +353,7 @@ def main():
     p.add_argument("--check", action="store_true")
     p.add_argument("--seconds", type=float)
     p.add_argument("--rewrite", action="store_true", help="ignore the saved draft and write the episode again")
+    p.add_argument("--remake", type=int, help="make this scheduled episode again and swap it in (same slot)")
     args = p.parse_args()
     # Safety: if the run crashes before the video is uploaded, try again (up to 3 times; the last
     # time with a freshly written script). Never retried once the video is on YouTube - no double posts.
