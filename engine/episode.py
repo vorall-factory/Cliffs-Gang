@@ -318,6 +318,7 @@ class Episode:
 
     def _line(self, ln: dict, block: dict):
         v, sp = self._voice_of(ln["who"])
+        ln["text"] = voices.real_sites(ln["text"])          # bubbles and captions show the real address, never "dot com"
         a, words = voices.speak(ln["text"], v, sp, ln.get("style", "say"))
         start = self.t + 0.05
         if ln.get("sfx"):
