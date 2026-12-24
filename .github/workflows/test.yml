@@ -1,7 +1,6 @@
-name: Test after every change
+name: Test by hand
+# Only by hand: the tests run before every change is sent, so the owner gets no emails about them.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 jobs:
   test:
