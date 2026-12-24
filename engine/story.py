@@ -52,6 +52,11 @@ def main() -> None:
             voices.FASTER = min(1.15, (lines[-1]["end"] + AFTER) / LONGEST * 1.03)
             print(f"[story] too long for a Short: everybody talks {voices.FASTER:.2f} times faster", flush=True)
             sound, lines = voices.record(said)
+        story = json.load(open(out(f"{tag}_story.json"), encoding="utf-8")) if by_bot and os.path.exists(out(f"{tag}_story.json")) else {}
+        short_by = story.get("seconds", 0) - lines[-1]["end"] - AFTER
+        if story.get("hand") and short_by > 1:                   # the pauses between the lines fill up what is missing, a little each
+            more = min(.35, short_by / len(said))
+            sound, lines = voices.record([l | {"gap": l.get("gap", .2) + more} for l in said])
         sf.write(out(f"{tag}_voice.wav"), sound, voices.RATE)
         json.dump(lines, open(saved, "w"))
         if by_bot:

@@ -278,7 +278,7 @@ def redo(day: str, places: list[int]) -> int:
         if not story:
             raise SystemExit(f"[bot] there are no words for story {n}")
         before = memory.read(f"done_{day}_{p:02d}.json") or {}
-        memory.write(f"story_{day}_{p:02d}.json", writer.picture(story) | {"written": WRITTEN, "day": day, "place": p, "instead": before.get("video", "")})
+        memory.write(f"story_{day}_{p:02d}.json", writer.picture(story) | {"written": WRITTEN, "day": day, "place": p, "seconds": short_lengths(dt.datetime.strptime(day, "%y%m%d").date())[p - 1], "instead": before.get("video", "")})
         github("POST", "/actions/workflows/short.yml/dispatches", {"ref": "main", "inputs": {"day": day, "place": str(p)}})
         print(f"[bot] {day} {p:02d} is made again: {story['title']}", flush=True)
     return 0
