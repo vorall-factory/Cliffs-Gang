@@ -61,9 +61,9 @@ def test_a_day_is_written_and_started(pretend):
 
 
 def test_after_the_24_come_the_ideas(pretend):
-    FILES["next.json"] = "24"
+    FILES["next.json"] = "48"
     bot.plan()
-    assert [w["n"] for _, w in pretend] == [25, 26, 27, 28] and pretend[0][1]["title"] == bot.stories.IDEAS[0]["title"]
+    assert [w["n"] for _, w in pretend] == [49, 50, 51, 52] and pretend[0][1]["title"] == bot.stories.IDEAS[24]["title"]
 
 
 def test_nothing_happens_while_posting_is_off(monkeypatch):

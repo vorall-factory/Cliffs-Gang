@@ -1,523 +1,503 @@
-# OWNER RULE (Dec 23, 2026): after the 24 stories in stories.yaml, the bot takes these from the top, one after another.
+# OWNER RULE (Dec 23-24, 2026): the town is full of crazy, silly things, not only monsters. One of these is told after each of the first 24 stories,
+# and after those the bot takes the rest from the top, one after another. They are mixed on purpose.
 # title | what goes wrong
-# --- monsters who come to town
-Slime Joined a GYM 💪🟢 | A slime wants muscles, eats all the weights and becomes the strongest puddle in town.
-Skeleton Lost His HEAD 💀🔍 | A skeleton's head rolls away and gives everybody directions while the body looks in the fridge.
-The Squid Wants a HUG 🦑🤗 | A giant squid hugs the clock tower and will not let go until somebody says it back.
-Ghost Is Scared of US 👻😨 | A new ghost screams every time it sees a person, and the whole town tries to calm it down.
-Monster Under EVERY Bed 🛏️👹 | The monsters under the beds go on strike and ask for pillows.
-Giant Crab Cuts HAIR 🦀✂️ | A crab opens a barber shop with its claws and everybody gets the same haircut, half of one.
-Bats Rented Our ATTIC 🦇🏠 | Two hundred bats move in upstairs and hang their washing upside down.
-Cactus Wants Free HUGS 🌵🤗 | A lonely cactus walks around the square with its arms open and nobody can say no politely.
-Snowman Refuses to MELT ☃️😤 | It is August and one snowman stays out of pure stubbornness, and it is bringing friends.
-Mushroom Grew a KINGDOM 🍄👑 | One mushroom in the park says it is a king and the grass has to ask before growing.
-Eight-Legged Dance CLASS 🕷️💃 | A spider gives dance lessons and everybody has six legs too few.
-Mummy Got TANGLED Everywhere 🧻🌀 | Linda walked around the town twice and now the whole town is one big knot.
-Werewolf Needs a BABYSITTER 🐺🍼 | Howard's nephew is a puppy at night, and Cliff has to look after him for one evening.
-Skeleton Band Is TERRIBLE 💀🎸 | Four skeletons play music on each other and win a prize for courage.
-Tiny Dragon Lights the BBQ 🔥😳 | A lizard the size of a shoe says it is a dragon and the whole town plays along.
-Slime Ate My HOMEWORK 📝🟢 | Pip finally has a true excuse and it is the only thing nobody believes.
-The Fog Has a FACE 🌫️😶 | Fog comes to town, sits down in the square and asks what everybody is looking at.
-Zombie Runs a MARATHON 🧟🏃 | Doug enters the race on Monday, and on Friday he is still first, because everybody else went home.
-Ghost Became Our TEACHER 👻📚 | A ghost teaches history and it is mostly about how rude everybody was to it.
-A Yeti at the BEACH 🏖️🥵 | Greg wants a holiday and turns the lake into one ice cube.
-Gargoyle Fell in the SOUP 🗿🍲 | A stone gargoyle slips off the roof, lands in Tank's soup and says it needs salt.
-Monster Got a Library CARD 👹📚 | A huge monster borrows one book and is so afraid of the late fee that it cannot sleep.
-Slime Is the New CARPET 🟢🏠 | The mayor buys a beautiful green carpet and it follows him from room to room.
-Ghosts Hate Our WIFI 👻📶 | The new internet goes right through the ghosts, and now they all know the weather.
-Skeleton Went to the DOCTOR 💀🩺 | He says his stomach hurts, and everybody is too polite to say it.
-Crab Stole the STATUE 🦀🗿 | A crab needs a new shell and picks the statue of the mayor.
-Something Is Living in the FOUNTAIN ⛲👀 | Coins thrown in the fountain come back with a note that says not enough.
-Squid Applied for ART School 🦑🎨 | It paints everybody at the same time with eight arms, and the ears are always wrong.
-Monster Trucks Are Real MONSTERS 🚚👹 | The mayor orders a monster truck show and nobody reads the small letters.
-My Umbrella Is a BAT ☂️🦇 | Granny Pearl opens her umbrella and it is Cliff, asleep.
-Snowmen Built a HUMAN ☃️😳 | The snowmen take revenge and build a man out of socks and put him in the sun.
-Ghost Lost Its SHEET 👻🧺 | The washing day goes wrong and a completely invisible ghost is very embarrassed.
-Pumpkin Patch FIGHTS Back 🎃😠 | The pumpkins find out what soup is.
-100 Bats, One SHOWER 🦇🚿 | Cliff's cousins come to stay for a night and there is only one bathroom.
-Zombie Opened a SPA 🧟🧖 | Doug's relaxing spa is so slow that nobody has come out yet.
-Werewolf Ate the ALPHABET 🐺🔤 | Howard eats all the signs in town and now nobody knows where anything is.
-The Mist Wants RENT 💸🌫️ | The creepy mist by the lake says it was here first, and it has papers.
-Monster Needs GLASSES 👓👹 | A monster has been attacking the wrong building for three weeks, and it is the same tree.
-Slime Joined the ORCHESTRA 🎻🟢 | It can only play one note, and it is a wet one.
-Skeleton Hates the DOG 💀🐶 | One small dog falls in love with a skeleton for the obvious reason.
-Ghost Ship on MAIN Street 🚢👻 | A ghost ship parks in front of the bakery and the captain asks for the sea.
-King of the RATS 🐀👑 | A rat in a tiny crown shows up at the town meeting with better ideas than the mayor.
-Yeti Opened a CAFE ❄️☕ | Greg only sells ice, and the menu has eleven kinds of it.
-Monster Sent an INVOICE 🧾👹 | A monster destroyed the bus stop and sends the town a bill for the work.
-Sleepwalking GIANT Stepped on Us 😴🦶 | A giant walks through town every night asleep, and he must not be woken up.
-The Giant Lost a TOOTH 🦷😭 | A giant cannot find his tooth, and it is holding up the town hall.
-Trolls Live Under the ESCALATOR 🧌⬆️ | The bridge was too expensive, so now you answer three riddles to go upstairs.
-Haunted VACUUM Cleaner Escaped 🧹😱 | It is haunted by somebody who really hated dust, and the town has never been so clean.
-Witch Lost Her DRIVING License 🧙🧹 | Officer Doyle stops a witch for flying on the wrong side of the moon.
-The Swamp Moved NEXT Door 🐸🏚️ | A whole swamp moves into the empty house and brings a cake with something in it.
-# --- Cliff's secret
-Vampire at the DENTIST 🦷🧛 | The dentist wants to file down his fangs, and Cliff has to find a reason to keep them.
-Vampire Has No REFLECTION 🪞😳 | The town opens a hall of mirrors, and Cliff is the guest of honour.
-Sun Came Up Too EARLY ☀️🧛 | The clock in town is one hour wrong, and Cliff has to cross the square under a sofa.
-He Can't Come In UNINVITED 🚪🧛 | Vampires must be invited, so Cliff has stood outside a birthday party for four hours.
-Vampire Passport PHOTO 📸🧛 | Every picture shows an empty suit, and the bus company says he has to smile.
-He's 300 and Forgot His AGE 🎂🧛 | The town makes a birthday cake for Cliff and asks how many candles.
-Vampire Got a TAN 🏖️🧛 | Tank gives Cliff a beach holiday as a gift, and he cannot refuse without crying.
-My Neighbor Sleeps in a COFFIN ⚰️😴 | A bed inspector visits every house in town.
-Worst Vampire Disguise EVER 🥸🧛 | Cliff puts on a moustache over his moustache, and it works.
-He Turned Into the WRONG Animal 🦆🧛 | He wanted a bat and it is a duck, all week.
-Vampire vs. an Automatic DOOR 🚪😤 | The door at the shop does not see Cliff, and people start to notice.
-The Town Doctor Heard NOTHING 🩺😳 | Cliff has no heartbeat, so he hides a clock under his shirt, and then it is noon.
-Vampire Allergic to CAMPING ⛺🧛 | Everybody sits around a fire and tells scary stories about somebody exactly like him.
-Cape Got Stuck in the DOOR 🧥🚌 | The bus drives off with his cape and most of Cliff.
-Vampire Joined Night SCHOOL 📚🌙 | He picks a history class, and he was there for all of it, and it is wrong.
-He Fell Asleep UPSIDE Down 🙃😴 | Tank finds Cliff hanging from the lamp, and now the whole town tries it for their backs.
-Nobody Notices the FANGS 🦷🙄 | Cliff wins a prize for the best smile, and they want a close-up.
-Vampire COUPON Expired in 1752 🎟️🧛 | Cliff finds an old coupon in his cape, and the shop has to accept it by LAW.
-A Bat in the TALENT Show 🦇🎤 | Cliff flies onto the stage by accident, and he wins, and he has to pick up the prize as himself.
-Vampire Learns to DRIVE 🚗🧛 | He can only take his lessons at night and he cannot see himself in the mirror.
-SUNSCREEN Level 5000 ☀️🧴 | Mei makes a sun cream so strong that the SUN gives up.
-He Said It's KETCHUP 🍅😅 | Cliff drinks tomato juice at a wedding, and one drop starts a big rumour.
-Vampire Meets a Vampire HUNTER 🏹🧛 | A famous vampire hunter rents a room in Cliff's castle, because it is cheap.
-His Cousin Is a MOSQUITO 🦟🧛 | Family comes to visit, and it is the loud side of the family.
-Vampire Mom Is VISITING 😱🧛 | Cliff's mother comes for the weekend and tells everybody everything, and nobody listens to old ladies.
-The Garlic Pizza TRAP 🍕😨 | Pip orders forty garlic pizzas to prove it once and for all, and he is allergic.
-Kid Has PROOF Again 📸😤 | This time it is a video, and it is eleven minutes of his own shoe.
-Vampire Joined the CHOIR 🎤🧛 | He can sing one note for three days, and the choir master is afraid to stop him.
-Castle Is on SALE 🏰🏷️ | The mayor sells Cliff's castle by accident, and the buyer moves in with a drum set.
-Vampire Has 400 CATS 🐱🧛 | One cat follows him home, and it tells the others about the fridge.
-Laundry Day for CAPES 🧺🧛 | All nineteen capes are in the wash, and the only clean thing is a bunny suit.
-The Coffin Has WHEELS ⚰️🛞 | Cliff's bed rolls down the hill with him in it, through a parade, and gets second place.
-He Can Hear EVERYTHING 👂🧛 | Cliff's super hearing goes wrong, and the whole town chews at the same time.
-Vampire at the POOL Party 🏊🧛 | He sinks like a stone, walks along the bottom and comes out the other side.
-Super Speed, Zero BRAKES 💨🧛 | Cliff runs too fast and keeps arriving before he left.
-His Excuse Became a HOLIDAY 📅😂 | He says it is National Bucket Day, and now it is.
-# --- food goes wrong
-Bread Rose to the ROOF 🍞😱 | Tank adds one spoon of yeast too many, and the bakery is inside the bread now.
-Soup Is LOOKING at Me 🍲👀 | Tank makes a soup with eyes, and it does not blink.
-The Last Donut RUNS 🍩🏃 | Only one donut is left in town, and it knows it.
-Haunted CHEESE Took Over 🧀👻 | The older it gets the more it talks, and it is ninety.
-Pizza Delivery From the FUTURE 🍕⏰ | A pizza comes for tomorrow's order, with a warning on the box.
-Egg Hatched Into a DUCK Cop 🥚🚓 | Officer Doyle sits on an egg to protect the evidence.
-Giant Burger Blocks TRAFFIC 🍔🚧 | A burger falls off a truck, and it is the size of a house, and it has the right of way.
-Banana LAWYER Wins Everything 🍌⚖️ | A banana starts defending people in court, and nobody can find a mistake.
-Cake Refuses to Be CUT 🎂😤 | Every time somebody brings a knife the cake makes a very good point.
-Taco Tuesday Is CURSED 🌮😨 | Every Tuesday one person in town turns into a taco until Wednesday.
-Pickle Is Our JUDGE 🥒⚖️ | The old judge retires, and a pickle was sitting closest.
-Sandwich With No END 🥪♾️ | Tank starts eating a sandwich at one side of town and is not hungry any more.
-Chocolate RAIN Is Not Fun 🍫🌧️ | Everybody is happy for four minutes, and then it hardens.
-Bubble Gum Ate the BUS 🍬🚌 | Pip blows one bubble too many, and bus 13 is inside it.
-Talking TOAST Knows Secrets 🍞🤫 | Mei's new toaster prints the truth on every slice.
-Popcorn Up to Our NECKS 🍿😳 | The mayor buys one big corn for the festival, and somebody turns on a lamp.
-Spicy Sauce Opened a PORTAL 🌶️🌀 | Granny Pearl's hot sauce burns a hole in the table, and somebody waves from the other side.
-Jelly Town Is WOBBLING 🍮😵 | Something in the water turns every building into jelly, and it is windy.
-Milk Went BAD, Really Bad 🥛😈 | The milk in town turns evil, with a plan and a small moustache.
-Noodle BRIDGE Collapsed Again 🍜🌉 | The mayor saves money on the new bridge.
-Meatball Rolled for 3 DAYS 🍝⛰️ | A meatball rolls down the hill, gets bigger, and has a fan club.
-Free Ice Cream Is a TRAP 🍦🪤 | An ice cream truck gives everything away, and nobody asks why it has teeth.
-Cookies Are STEALING People 🍪😱 | For once the cookies put a hand in the jar.
-Lemonade Made Everyone HONEST 🍋😬 | Mei's lemonade makes people say what they really think, during the mayor's speech.
 Turkey Runs the KITCHEN 🦃🍳 | On the day of the big dinner the turkey takes charge, and everybody has to eat peas.
-Potato Has a Better JOB 🥔💼 | A potato gets hired at the bank, and it is employee of the month.
-Salad Bar FIGHT Club 🥗🥊 | The vegetables at the bakery have been training at night.
-Giant Marshmallow on the LOOSE ☁️🔥 | It is soft, it is slow, it is coming, and everybody brought crackers.
-World's Longest FRENCH Fry 🍟📏 | It goes through eleven houses, and someone at the other end is eating.
-Hot Sauce Statue SWEATS 🗿🌶️ | Tank builds a statue out of peppers, and nobody can stand close enough to complain.
-# --- animals with jobs
-Chicken Crossed the Road, WHY 🐔❓ | A scientist comes to town to finally ask her, and she wants a lawyer.
-Duck Bought the BANK 🦆🏦 | A duck walks in with a very old coin, and now it owns the building and the pens.
-Hamster Mayor for a DAY 🐹🎩 | It is the best day the town has ever had, and Mayor Biggs is a little quiet.
-Pigeons Went on STRIKE 🐦🪧 | No pigeon will sit on the statue until they get better bread.
-Dog Ate the Police CAR 🐶🚓 | Officer Doyle has to follow the siren.
-Goat Is a Better THIEF 🐐💰 | A goat robs the bank by eating the wall, and leaves a very polite receipt.
-Fish Moved to the CITY 🐟🏙️ | One fish decides it can walk, and it looks for an apartment.
-Snail Mail Is TOO Slow 🐌📬 | The new mail man is a real snail, and today it brings a warning from last year.
-Owls Are JUDGING Us 🦉😒 | Forty owls sit around the square every night and hold up numbers.
-Parrot Told EVERYONE Everything 🦜🤐 | A parrot from Cliff's castle flies through the town repeating what he says when he is alone.
-Turtle Won the RACE Again 🐢🏆 | The whole town lost money, for the third year.
-Bees Built a Second TOWN 🐝🏘️ | It is smaller, better, and it has a nicer mayor.
-Cat Sold My HOUSE 🐱🏠 | Granny Pearl's cat signs a paper with its paw.
 Whale in the PARKING Lot 🐋🅿️ | Nobody knows how it got here, and it has a valid ticket.
-Cows Learned to KNOCK 🐄🚪 | Now they come at dinner time, all of them, with a complaint about the grass.
-Frog Prince Wants a REFUND 🐸👑 | He likes being a frog, and he wants the prince part taken off.
-Penguins in a HEATWAVE 🐧🥵 | Thirty penguins knock on Cliff's door because they heard about the cellar.
-Rabbit Pulled Out a MAN 🐰🎩 | The magic show goes the wrong way round, and the man has no idea where he lives.
-Squirrels Invested in NUTS 🐿️📈 | The squirrels start a bank, and it is doing much better than the real one.
-Horse Got a Driving LICENSE 🐴🚗 | It passed on the first try, and Officer Doyle took nine.
-Ants Carried Away the BAKERY 🐜🍞 | The whole building is moving very slowly to the left.
-Raccoon Is My ROOMMATE 🦝🏰 | A raccoon answers Cliff's ad, pays on time, and there is something wrong with that.
-Seagull Declared WAR on Chips 🍟🐦 | One seagull, one bag of chips, and the town is under attack until Sunday.
-Elephant in the ROOM 🐘🤫 | There is an elephant at the town meeting, and everybody is too polite to mention it.
-Worms Want the SURFACE Back 🪱😤 | They come up with a tiny flag and a very long speech.
-Sheep Forgot How to SLEEP 🐑😳 | They have been counting people all night, and it does not work.
-Llama Drama at the BANK 🦙💸 | A llama wants a loan, and it spits when it is nervous.
-Octopus Plays 8 INSTRUMENTS 🐙🎺 | It is a one-man band, and it wants to be paid eight times.
-The Bear Read the CONTRACT 🐻📄 | Everybody else just signed.
-Kangaroo Delivers the MAIL 🦘📦 | Every package has been jumping for forty minutes.
-# --- machines and inventions
-Robot Wants a BIRTHDAY 🤖🎂 | Mei's robot asks when it was born, and the answer is Tuesday, so it is every Tuesday.
-The Elevator Goes SIDEWAYS 🛗➡️ | The town hall gets a new elevator, and it opens in people's kitchens.
-Vending Machine Sells YESTERDAY 🥤⏪ | One coin and you do the whole day again, and Tank keeps getting snacks.
-My TV Watches ME Now 📺👀 | The televisions in town got bored of us and changed channel.
-Clock Runs BACKWARDS Today ⏰🔄 | Everybody gets younger until lunch, and Cliff becomes only 299.
-Weather Machine Has OPINIONS 🌦️😒 | It only gives sun to people it likes.
-Remote Control Works on PEOPLE 📱⏸️ | Granny Pearl finds it on a bench and pauses the mayor.
-Smart Fridge Is Too SMART 🧊🧠 | It finds out what Cliff has been drinking for thirty years, and wants to talk.
-Copy Machine Copied the MAYOR 🖨️🎩 | Now there are thirty, and none of them did it.
-Invisible Paint Was a MISTAKE 🎨🫥 | Mei paints the new bench, and then nobody can find the bench, the bakery or Tank.
-Shrink Ray vs. GRANNY 👵🔬 | She is three inches tall and still in charge.
-Jetpack for the MAILMAN 🚀📬 | The letters arrive very fast now, mostly on the moon.
-Robot Dog Hates ROBOTS 🤖🐶 | It has not looked in a mirror yet.
-Truth Glasses Show EVERYTHING 🤓😳 | Whoever wears them sees what people really are, and Pip has one hour.
-Magnet Boots Stole the TOWN 🧲👢 | Mei tests them for one minute, and now she is wearing a car.
-Printer Prints the FUTURE 🖨️🔮 | Every page is what happens next, and somebody spilled coffee on the last one.
-Alarm Clock Has No MERCY ⏰😭 | It is alive, it follows people home, and it thinks they are lazy.
-Auto-Correct Changed the WORLD 📱🌎 | Every sign with a mistake becomes true, and the mayor cannot spell.
-Bubble Machine Won't STOP 🫧😱 | The town floats away, one house at a time.
-Self-Driving CART Ran Away 🛒💨 | The shopping cart is tired of turning left.
-Mood Ring Controls the WEATHER 💍⛈️ | Officer Doyle finds a ring, and he is a sensitive man.
 World's Loudest BUTTON 🔴📢 | Nobody knows what it does, but it is very, very loud, and somebody keeps pressing it.
-Tape Holds the Town TOGETHER 🩹🏘️ | The mayor fixed everything with tape for ten years, and it is a warm day.
-Gravity Took a DAY Off 🙃☁️ | Mei turned it off to clean it.
-The Snooze Button WORKED 😴⏰ | The whole town really gets nine more minutes, forever.
-Robot Chef Has FEELINGS 🤖🍳 | Nobody said thank you for the eggs.
-Lamp With 3 BAD Wishes 🧞💡 | The genie is new and he only heard the last word.
-Laser Pointer Moves the MOON 🌕🔦 | A cat follows it.
-Phone Booth Answers BACK ☎️😱 | The old phone on the square rings, and it is for Cliff, and it is his own voice.
-Umbrella Factory Made It RAIN ☔🏭 | Business was slow, so they fixed the sky.
-# --- the town does something silly
-Everyone Swapped JOBS Today 🔄👮 | Officer Doyle bakes, Tank makes arrests and he says sorry to everybody.
-We Lost the ROAD 🛣️😳 | It was here yesterday, and the bus is still waiting for it.
-Mayor Sold the SKY ☁️💰 | Somebody read the paper, and now the clouds have to leave.
-The Town Forgot MONDAY 📅🤯 | Nobody remembers it, and something happened, and there is a hole in the square.
-Statue for the WRONG Hero 🗿🙄 | The town builds a statue for a broom.
-Silence Contest Got LOUD 🤫📢 | The whole town plays the quiet game, and a slime walks in.
 Everyone Is Named BOB Now 😂📛 | The town hall makes one mistake on one form.
-Hide and Seek, 9 YEARS 🙈⏳ | Somebody never came out, and he is winning.
-Town Sign Is a LIAR 🪧🤥 | It says 0 monsters, and one of them wants it changed.
-The Fountain Gives BAD Advice ⛲😬 | People ask it everything now, and it has never been out of the square.
-Ticket for BREATHING Too Loud 🎫😤 | Officer Doyle has a new book and nobody told him it was empty for a reason.
-Christmas in the Wrong MONTH 🎄😵 | The mayor reads the calendar upside down.
-World Record for STANDING 🧍🏆 | The town wants to be famous for something easy.
-Lost and Found FOUND Something 📦👀 | One box in the town hall is breathing.
-Free Hats Have a CATCH 🎩😨 | Everybody who wears one agrees with the hat.
-Parade Went the WRONG Way 🎺↩️ | It has been marching for two days and it is in another country.
-The Bridge Wants a TIP 🌉💵 | It has been holding people up for sixty years.
-Town Diary Wrote BACK 📖😱 | Rosa finds an old book that writes down what will happen, and it has bad handwriting.
-Nobody Can Stop CLAPPING 👏😵 | It starts at a speech, and it was not even a good speech.
-Everyone Woke Up FAMOUS ⭐😳 | There is nobody left to watch.
-Town Meeting Never ENDED 🏛️⏳ | It is still going, and they have elected a chair, a real chair.
-We Lost the LETTER E 🔤😱 | Som body stol it, and NOBODY can ask for h lp.
-The Rock Won a PRIZE 🪨🏆 | A rock is citizen of the year, and it did not come to the party.
-Yard Sale Sold a CURSE 🏷️😈 | It was two dollars, and it is no returns.
-Mayor's Hat Has a HOUSE 🎩🏠 | Somebody lives in there, and he is behind on the rent.
-Town Mascot Is TERRIFYING 🧸😨 | The mayor wanted something friendly with a lot of teeth.
-Someone Painted the GRASS 🎨🌱 | It was already green, and now it is angry.
-Night Shift for the SUN ☀️🌙 | The mayor wants light all day, and Cliff has nowhere to go.
-Traffic Light Fell in LOVE 🚦❤️ | It has been red for a week, because it likes a mailbox.
-Everybody SNEEZED at Once 🤧💥 | The clock tower is now in the lake.
-# --- Oddly, the other town
-Oddly Has No DOORS 🚪❌ | In Oddly people go in through the roof, and Cliff is not allowed to know how easy that is for him.
-Upside-Down House Has RENT 🙃💸 | Cliff rents the upside-down house in Oddly and finally sleeps well, and nobody is surprised.
-Floating Trees Dropped a COW 🐄🌳 | In Oddly the trees float, and so does everything that eats them.
-Talking Sock Is in CHARGE 🧦👑 | The giant sock of Oddly gives a speech every noon, and it is always the same word.
-Oddly Banned the COLOR Blue 🔵🚫 | Mayor Nettle bans blue in Oddly, and nobody told the sky.
-Everyone Walks BACKWARDS Here ⏪🚶 | It is Tuesday in Oddly, and Cliff meets everybody before he meets them.
-Clouds Are FURNITURE Now ☁️🛋️ | In Oddly you sit on clouds, and it is about to rain sofas.
-Oddly's Lake Is SOUP 🍲🏞️ | It is the soup of the day, and today it is fish, and the fish are upset.
-Shadow Shop Sold MINE 👤🛍️ | In Oddly you can buy a shadow, and Cliff finally wants a nice one.
-The Moon Lives in a FLAT 🌕🏢 | In Oddly the moon has a small apartment, and the neighbours complain about the light.
-Gravity Costs EXTRA Here 💰🙃 | Cliff did not pay the gravity bill in Oddly.
-Oddly Speaks in RHYME 🎤😵 | For one day in Oddly everybody rhymes, and nobody can order an orange.
-Houses Went for a WALK 🏠🚶 | In Oddly the houses stretch their legs on Sundays, and some do not come back.
-The Mayor Is a TREE Today 🌳🎩 | Mayor Nettle takes a day off in Oddly and a tree does it better.
-Rain Falls UP in Oddly 🌧️⬆️ | Everybody in Oddly has wet knees, and an umbrella for their shoes.
-Oddly's Police Is a FERN 🌿🚓 | The fern of Oddly has solved every case, by waiting.
-Sleeping Is ILLEGAL Here 😴🚫 | In Oddly they sleep on the bus to Quietville, and Gus has had enough.
-Door-to-Door Door SALESMAN 🚪🙃 | A man in Oddly sells doors to people without walls.
-Oddly Lost Its ECHO 📢😢 | Mayor Nettle shouts in Oddly and nothing answers, and she wants it found.
-The Stairs Are SHY Here 🪜😳 | In Oddly the stairs hide when somebody looks at them.
-Birds Walk, People FLY 🐦😱 | A mix-up in Oddly, and Cliff is finally allowed to do it in public.
-Oddly's Statue SNORES 🗿😴 | The statue in Oddly sleeps all day, and tonight it is having a nightmare.
-Everything Is 3 INCHES Left 📏😵 | Somebody moved Oddly a little bit, and nobody can hit a door.
-Oddly's Weather Is a PERSON 🌦️🧍 | His name is on the door in Oddly, and he has a bad day.
-The Chairs Sit on US 🪑😨 | In Oddly it is chair day, and Cliff is a very popular seat.
-Oddly's Bank Trades HATS 🎩🏦 | In Oddly a hat is money, and Mayor Biggs visits, the richest man in the world.
-Fish Fly South from ODDLY 🐟🍂 | It is autumn in Oddly, and the fish leave through the sky, with luggage.
-Lights Turn On the DARK 💡🌑 | In Oddly the lamps make it dark, and Cliff has never felt so at home.
-The Dust Has a UNION 🧹🪧 | In Oddly the dust goes on strike, and everything is so clean that it squeaks.
-Oddly Opened a NOTHING Store 🛍️🫥 | The shop in Oddly sells nothing, and it is sold out.
-# --- bus 13
-Bus 13 Has a 14th SEAT 🚌😱 | Nobody sits there, and it is always warm.
-Bus Drove Into a PAINTING 🚌🖼️ | Gus turns left in a museum, and now everybody is oil.
-Monster Bought a Bus PASS 👹🎫 | A monster takes the bus to attack the town, and it gets a discount.
-The Bus Is TIRED Today 🚌😴 | Bus 13 lies down in the middle of the road.
-Next Stop, NOWHERE 🚌🌫️ | Somebody finally gets off there, and he likes it.
-Bus Full of CLIFFHANGERS 🧗🚌 | Everybody on the bus stops talking in the middle of a.
-Wrong Bus to the MOON 🚌🌕 | It was number 31, not number 13.
-Bus Driver Never BLINKS 🚌👁️ | The passengers have been watching Gus for an hour, and they have a bet.
-Bus Got Married to a TRAIN 🚌🚂 | It is a long wedding, and it is always late.
-13 Ghosts Missed the BUS 👻🚌 | They have been waiting since 1913, and they want to speak to Gus.
-# --- weather and space
-It's Raining SOCKS, Only Left 🧦🌧️ | Only left ones, and the whole town looks up and waits for the other half.
-Tornado Is Just LONELY 🌪️🥺 | It keeps hugging houses, and it has to learn to let go.
-Aliens Want Our MAYOR 👽🎩 | They picked him as the smartest person on the planet, and nobody wants to correct them.
-Lightning Hit the Same COW 🐄⚡ | Three times today, and now it knows math.
-Sun Is Wearing SUNGLASSES 😎☀️ | It thinks it is cool now, and it stopped working.
-Snow in the KITCHEN Only 🍳❄️ | It is a very small winter, and it is only in Tank's kitchen.
 Alien Got a Parking TICKET 👽🎫 | Officer Doyle writes it for eleven light years over the line.
-A Star Fell and It's RUDE ⭐😒 | It grants wishes, but it comments on them first.
-Rainbow Is Missing a COLOR 🌈🔍 | Somebody took yellow, and the bananas are very confused.
-Cloud Followed Me HOME ☁️🏠 | Tank feeds a cloud once, and now it is at the door every night.
-Earthquake Was Just DAVE 🌍🕺 | Somebody very big lives under the town, and he is learning to dance.
-Aliens Came for the BREAD 👽🥖 | They crossed the galaxy for Tank's bread, and it is Sunday, and the bakery is closed.
-Black Hole in My POCKET 🕳️👖 | Cliff keeps losing his keys, his phone and now a horse.
-Hail the Size of HATS 🧢🌨️ | It is hats, it is raining hats, and one of them is angry.
-Space Slime Wants to TALK 🟢🚀 | It has come a very long way to discuss the car insurance of the town.
-The Wind Stole Our VOICES 💨🤐 | The whole town has to play charades with a monster.
-Fog Machine Never STOPPED 🌫️😵 | Nobody has seen anybody since Friday, and there is one person too many.
-Aliens Copied the WRONG Dog 👽🐶 | They want to look normal, so they copy the first thing they see, and it is a mop.
-Thunder Has STAGE Fright ⛈️😳 | It can only do it when nobody is listening.
-Eclipse Is LATE Again 🌑⏰ | The town is waiting with special glasses, and the moon overslept.
-# --- magic mishaps
-Magic Wand on SALE 🪄🏷️ | It was cheap, because it only does the opposite.
-Genie Is on LUNCH Break 🧞🍔 | The town has three wishes and a sign that says back at two.
-Everything I Touch Turns PURPLE 💜😱 | It is only funny until Officer Doyle shakes hands.
-Cursed SWEATER From Grandma 🧶😈 | Granny Pearl knits for everybody, and the sweaters knit back.
-Mirror Got a BETTER Me 🪞😤 | Tank's reflection is braver, taller, and wants to swap.
 Spell Check Broke REALITY 🔮📖 | One wrong letter in a spell, and the town has a new bat, sorry, boat.
-Magic Beans, WRONG Beans 🌱😳 | Tank grows a beanstalk that goes down.
-Invisible Man Won HIDE and Seek 🫥🏆 | Nobody can find him to give him the prize.
-Potion Turned Everyone INTO Me 🧪😱 | The whole town is Officer Doyle, and everybody is under arrest.
-Wishing Well Is on STRIKE 🪙😤 | It wants better wishes than money and a pony.
-Curse Makes Me SING Everything 🎤😵 | The mayor can only talk in opera, during a fire drill.
-Flying Carpet Is AFRAID of Heights 🧞😨 | It drives, very low.
-Magic Hat Ate the MAGICIAN 🎩😱 | The rabbit finishes the show.
-Voodoo TEDDY Bear Is Ticklish 🧸😂 | Whatever happens to the bear happens to the mayor.
-Crystal Ball Shows REPEATS 🔮📺 | The fortune teller only gets last week, and she is always right.
-Broom Applied for a REAL Job 🧹💼 | It is tired of flying witches and wants an office with a view.
-Frozen in Time, Except CATS ⏸️🐱 | Everybody stops, only Cliff and the cats can move, and the cats knew.
-Wizard Forgot His PASSWORD 🧙🔑 | The spell has nine letters and a number, and he has one try left.
-Gnomes Moved the GARDEN 🧙🌷 | The garden gnomes got bored and took it with them.
-Three Wishes, All SOUP 🧞🍲 | Tank was hungry, and now the town has a problem.
-# --- Pip against everybody
-Kid Hired a DETECTIVE 🕵️😤 | The detective follows Cliff for a week and says he is a very nice bat.
-The Vampire TRAP Caught Him 🪤😭 | It works perfectly, and he is in it.
-My Vampire School TALK 🏫🧛 | It is called my neighbour is a vampire, and he gets a B for spelling.
-Everyone Dressed as a VAMPIRE 🧛🎃 | It is costume day, everybody is a vampire, and nobody can find the real one.
-He Finally Gave UP 😢🧛 | He stops trying, and Cliff misses it, and he starts leaving hints.
-The Vampire Fan CLUB 🧛⭐ | Eleven kids believe in vampires, and they all think it is Tank.
-He Saw NOTHING This Time 🙈😳 | It is the only time there was really something to see.
-He Wrote a BOOK About It 📖🧛 | It becomes famous, and it is in the fairy tale section.
-My Camera Works BACKWARDS 📸🔄 | It shows what happened one minute before, and he is always one minute late.
-Secret Handshake With a VAMPIRE 🤝🤫 | Pip and Cliff have to work together for one night, and both say it never happened.
-# --- heroes nobody asked for
-The Mayor's Fake HERO Team 🦸😬 | He hires four actors to be heroes, and then a real monster comes.
-Cop Arrested HIMSELF 👮🔗 | He follows the clues, and he has to be honest.
-BRAVE for One Minute 🍞💪 | He was looking for the toilet.
-Granny vs. 20 MONSTERS 👵💥 | She thinks it is her book club, and they are too scared to say no.
-Broom Got the City KEY 🧹🔑 | It saved us all, says the mayor, and it is a very quiet hero.
-A Hero Took CREDIT for It 🦸🙄 | A man with a big chin says he did it, and now he has to do it again tomorrow.
-Superhero School Is for BABIES 🦸👶 | Cliff has to take a class called how to land.
-Secret Hero, WORST Hiding Place 🫣🧛 | He is behind the smallest plant in the world.
-Hero of the Week Is BREAD 🥖🏅 | It fell on a monster at the right time.
-Reporter Almost Caught HIM 🎥🧛 | Rosa follows the mystery hero live, and he is holding her microphone.
-# --- things that come alive
-Couch Ate Another PERSON 🛋️😱 | People sit down at the town hall, and there is always one less.
-Sock Puppets Want FREEDOM 🧦✊ | They have had a hand in there for too long.
-Toilet Predicts the FUTURE 🚽🔮 | It is always right, and nobody wants to say how they know.
-Balloon Is SCARED of Everything 🎈😨 | It looks at a cactus the whole time.
-Pencil Draws What It WANTS ✏️👀 | Rosa's pencil draws a door, and somebody opens it.
-Shoes Walked Off WITHOUT Me 👟🏃 | All the shoes in town leave at noon, in a line, and they know where they are going.
 Gift That Opens YOU 🎁😳 | The label says from me to you, and it is not clear who is who.
-Snow Globe Has REAL People ❄️🔮 | Somebody shakes it, and the town falls over.
-Teddy Bears Had a MEETING 🧸😠 | They are tired of being held by the arm.
-Pillow Fight Went TOO Far 🛏️💥 | The pillows started it.
-Wallpaper Is WINKING at Me 😉🏠 | Only at Tank, and only when nobody else looks.
-Mailbox Ate the LETTERS 📬😋 | It is full, and now it wants a stamp for dessert.
-Dictionary Is Making Up WORDS 📕😵 | It says splorf is a real thing, and then there is one in the kitchen.
-Candle Won't Blow OUT 🕯️😤 | It has been somebody's birthday for nine days.
-Rug Pulled a PRANK 🧶😂 | It has waited forty years for this.
-Bench Left With My MOM 🪑💨 | It was a very comfortable bench, and very fast.
-Garden Hose Is a SNAKE 🐍💦 | It is both, depending on the day.
-Haunted Sweater CHOSE Me 🧥👻 | It picks one person every winter, and Tank is an extra large.
+Egg Hatched Into a DUCK Cop 🥚🚓 | Officer Doyle sits on an egg to protect the evidence.
+Elephant in the ROOM 🐘🤫 | There is an elephant at the town meeting, and everybody is too polite to mention it.
+Robot Chef Has FEELINGS 🤖🍳 | Nobody said thank you for the eggs.
+The Town Forgot MONDAY 📅🤯 | Nobody remembers it, and something happened, and there is a hole in the square.
+Sun Is Wearing SUNGLASSES 😎☀️ | It thinks it is cool now, and it stopped working.
+Curse Makes Me SING Everything 🎤😵 | The mayor can only talk in opera, during a fire drill.
+Couch Ate Another PERSON 🛋️😱 | People sit down at the town hall, and there is always one less.
+Spicy Sauce Opened a PORTAL 🌶️🌀 | Granny Pearl's hot sauce burns a hole in the table, and somebody waves from the other side.
+Penguins in a HEATWAVE 🐧🥵 | Thirty penguins knock on Cliff's door because they heard about the cellar.
+Phone Booth Answers BACK ☎️😱 | The old phone on the square rings, and it is for Cliff, and it is his own voice.
+Mayor's Hat Has a HOUSE 🎩🏠 | Somebody lives in there, and he is behind on the rent.
+Lightning Hit the Same COW 🐄⚡ | Three times today, and now it knows math.
+Magic Wand on SALE 🪄🏷️ | It was cheap, because it only does the opposite.
 Chair Has Trust ISSUES 🪑🥺 | Everybody has let it down.
-The Piano Plays US 🎹😱 | It has good taste, but it hits hard.
-# --- Cliff tries normal things
-Vampire Tries a JOB 💼🧛 | He works at a bank for one day, only at night, and he guards it from himself.
-Vampire Goes to YOGA 🧘🧛 | He can hold the bat pose for eleven hours.
-Vampire Does the DISHES 🍽️🧛 | He has four hundred cups and he remembers all of them.
-Vampire's First SELFIE 🤳😳 | It is a very nice photo of a wall.
-Vampire at the BARBER 💈🧛 | He cannot see himself in the mirror, so he has to trust them.
-Vampire Buys a BICYCLE 🚲🧛 | The cape has other plans.
-Vampire Has a COLD 🤧🦇 | Every sneeze turns him into a bat, and it is allergy season.
-Vampire Plays CHESS With Himself ♟️🧛 | He has been losing for two hundred years.
-Vampire Fixes a SINK 🔧💦 | He says he knows how, because he saw the first one.
-Vampire Hosts a DINNER 🍽️🧛 | Everybody is coming, and there is only tomato juice and one chair.
-Vampire Goes to the ZOO 🦇😭 | He meets the bats, and he takes it personally.
-Vampire Joins BOOK Club 📚🧛 | This month it is a vampire book, and he has notes.
-Vampire Takes the STAIRS 🪜🧛 | He could fly, but someone is watching, and it is the 40th floor.
-Vampire Is a WEDDING Singer 🎤💒 | He knows only sad songs from 1740, and everybody cries, and he gets booked for a year.
-Vampire Tries to WHISPER 🤫📢 | He has a very dramatic voice, and it is a surprise party.
-Vampire Lost His LUGGAGE 🧳😱 | Somebody opens the wrong suitcase, and there is a small coffin in it for his socks.
-Vampire Is a TOUR Guide 🗺️🧛 | He says and here is where I fell off a horse, in front of a house from 1690.
-Vampire Got a STICKER 🏅🧛 | He was very brave at the doctor, and he will not take it off.
-Vampire Learns to SWIM 🏊😨 | The teacher is six years old and very strict.
-Vampire Hates SMALL Talk 😬🧛 | He meets the mayor in an elevator, and it stops.
-Vampire Cooks Without TASTING 🍳🧛 | He gives everybody seconds, and nobody can say it.
-Vampire Runs a LEMONADE Stand 🍋🌙 | It is open from midnight to five, and business is strange.
-Vampire Wants a PET Rock 🪨🧛 | He picks one, and it is a very small troll.
-Vampire Signs Up for DANCE 💃🧛 | He only knows one dance, it is from 1712, and it goes viral.
-Vampire Reads the NEWS 📰😱 | He fills in for Rosa, and he only has old news.
-Vampire Builds a SHED 🔨🧛 | It has a tower, a dungeon and a moat.
-Vampire Counts SHEEP Wrong 🐑🧛 | He counts them so well that he stays up for three days.
-Vampire Says THANK You 🙏🧛 | It is his first time, he makes a speech, and it is about a sandwich.
-Vampire Goes on a DIET 🍅😩 | No more tomatoes for a week, and he starts to see them everywhere.
-Vampire Finds His BABY Photo 🖼️👶 | It is a painting, and there is a bat in a bonnet.
-# --- mysteries
-Who Keeps Stealing LEFT Shoes 👞🔍 | Every left shoe in town is gone, and there is a very long line of footprints.
-Knock at the DOOR, No Door 🚪👻 | Somebody knocks every night, and that house burned toast and has no front.
-The 13th HOUR Is Real ⏰😱 | The clock strikes thirteen, and there is a whole extra hour, and somebody lives in it.
-Somebody Ate the BRIDGE 🌉😋 | There are bite marks, and they are very neat.
-NOBODY Lives at Number 7 🏚️👀 | Nobody is his name, and he is having a party.
-Footprints on the CEILING 👣🙃 | They stop in the middle of the room.
-One Extra Person in the PHOTO 📸😨 | The town picture has a man with a cake in it, and nobody knows him, and he knows everybody.
-The Secret Room Had a SECRET 🚪🤫 | Behind it is another one, and another one, and then Oddly.
-Letters From the FUTURE Mayor 📬⏩ | He writes please do not do it, and he does not say what.
-The Whole Town DREAMED the Same 😴💭 | They all dreamed about a chicken, and now it is standing on the square.
-The Map Is MOVING Again 🗺️😵 | There is a red X on it, and it is behind Tank.
-Fingerprints of a GLOVE 🧤🔍 | Officer Doyle has a suspect, and it is a hand.
-Phone Call From MYSELF 📞😳 | He says do not eat the soup, and Tank has just finished it.
-Missing: One HILL ⛰️🔍 | It was behind the bakery, and Granny Pearl says it went for milk.
-Everyone Got the Same LETTER 💌😱 | It says I know what you did, and the whole town says sorry.
-Lights Go OUT at 8:08 💡🌑 | Every night, for eight seconds, and one thing is always in another PLACE.
-The Paint Is Still WET 🎨😱 | Since 1904, and somebody keeps coming back.
-Cat Burglar Is a REAL Cat 🐱💎 | She only takes things that make a nice sound when they fall.
-Who Is the 6th TWIN 👯❓ | There were two yesterday.
-The Vanishing ICE Cream Truck 🍦👻 | Everybody hears it, nobody ever sees it, and everybody has an ice cream.
-# --- sports and contests
-Football Match vs. GHOSTS 👻⚽ | The ball goes right through them, and they think that is a point.
-Hide the Slime CONTEST 🟢🙈 | It is as big as a house, and it is under a blanket.
-Eating Contest With a MONSTER 👹🌭 | It ate the hot dogs, the table and the prize, and it is still second.
-Tug of War, 4 DAYS 🪢😩 | Nobody knows who is on the other end.
-Race Against My SHADOW 🏃👤 | It cheats in the evening.
-Staring Contest With a FISH 🐟👁️ | Officer Doyle has been there since Monday.
-Chess Match, REAL Horses ♟️🐴 | One of them went home.
-Bowling With a Real GIANT 🎳🦶 | The town is the pins.
-Worst Magic Show WINS 🎩🏆 | Everybody is trying to lose, and that is harder than it looks.
-Dance Battle With a CACTUS 🌵🕺 | It has moves, and nobody wants to dance close.
-Golf Ball Hit the MOON ⛳🌕 | It was a good shot, and the moon hit it back.
-Snow Fight, No SNOW ⛄🥔 | They use mashed potatoes, and Greg is the referee.
-Karate Class for SLIMES 🥋🟢 | They have no arms, and they are all black belts by Friday.
-Pumpkin RACING Is Dangerous 🎃🏁 | They have steering wheels but no opinion about stopping.
-Olympic Napping TEAM 😴🥇 | Quietville is finally good at something, and there is a monster in lane four.
-Spelling Bee Has a BEE 🐝🔤 | It is very good, and it does not like losing.
-Longest HANDSHAKE in the World 🤝⏳ | Two mayors, nobody wants to stop first, and it is day three.
-Trampoline Over the BAKERY 🤸🍞 | Tank jumped once, and nobody has seen him since lunch.
-Fishing Contest Caught a CAR 🎣🚗 | Somebody was still in it, and he won second place.
-Paper Plane to ANOTHER Planet ✈️🪐 | Pip folds one really well, and they send it back with a grade.
-# --- small problems that get very big
-I Pressed the RED Button 🔴😱 | It said do not press, and Tank wanted to know why it was so polite.
-One Tiny Crack in the EARTH 🌍😬 | The mayor puts a rug on it.
-A Yawn Infected EVERYONE 🥱😵 | It started at the bakery, and it is now in Oddly, and it is coming back.
-I Pulled ONE Thread 🧵😱 | Now nobody in the town has a sweater, and there is a hole in the sky.
-My Zipper Opened a CASTLE 🏰🤐 | It is the wrong zip, and there is a king in there.
-Lost One KEY, Found 900 🔑😳 | One of them opens the lake.
-Hiccups Shook the TOWN 😮💥 | Tank has them, and the houses jump with him.
-Borrowed Sugar Became a WAR 🍬⚔️ | It was one cup, in 1988, and Granny Pearl has a list.
-Loose Screw Holds the WORLD 🔩🌍 | Mei finds it on the floor and says it is probably nothing.
-One Balloon Lifted the TOWN 🎈🏘️ | It was a very good balloon, and it was tied to the clock tower.
-Splinter Turned Me Into WOOD 🪵😱 | Officer Doyle is a very nice table now.
-Somebody Said BEETLE 3 Times 🪲😨 | It is just a beetle, but he brought his family, and they stay for a month.
-Wrong Number Called a MONSTER 📞👹 | He is on his way, and he sounds so happy that somebody called.
-A Loan of ONE Dollar 💵😬 | The interest is the whole town.
-Popped a Bubble, Broke TIME 🫧⏰ | It is lunch again, it is always lunch, and Tank is not complaining.
-# --- old enemies come back
-Slime Wants Its PEN Back 🖊️🟢 | It kept one pen from the bank, and somebody in town borrowed it.
-The Mummy Bought a HOTEL 🏨🧻 | The mummy is on the other side of the desk now, and she gives nobody a refund.
-Yeti's Air Conditioner BROKE ❄️😭 | Greg knocks on every door in town, one after the other, sweating.
-Werewolf Got PROMOTED 🐺📈 | Howard is the boss now, and he has to teach a new werewolf who wants to be a vegetarian.
-Zombie Planted a FOREST 🧟🌲 | Doug liked the garden so much that the town is now inside it.
-Ghost Choir World TOUR 👻🎤 | They come back with T-shirts and a second song.
-Garlic Came Back STRONGER 🧄💪 | It has been on holiday in Italy, and it learned to sing.
-The UFO Wants HELP Parking 🛸🅿️ | It has been circling the town for three days, and it is too proud to ask.
-Moon Came to VISIT Again 🌕🧳 | It only wants to pick up something it forgot in the bathroom.
-Hamster Retired, Lights OUT 🐹💡 | It wants a holiday, and the town needs somebody to run in the wheel.
-Monster Club Needs a NAME 👹📝 | A hundred monsters vote for six hours, and it is a tie between two very bad ones.
-Statue Wants to TALK Again 🗿🗣️ | It remembered one more thing, and it starts from the beginning.
-Giant Tooth Opened a DENTIST 🦷🏥 | It is very careful, and it cries when it finds sugar.
-Pigeon Cop Quit His JOB 🐦👮 | He says the paper work is worse than the hours.
-Pumpkin Ran for Mayor AGAIN 🎃🗳️ | This time it brought its cousins, and they can all vote.
-Shadow Ran Away With MINE 👤💨 | Two shadows go on a holiday together, and everybody looks a little flat.
-Mummy vs. a Revolving DOOR 🧻🚪 | Linda went in at nine, and she is still going in.
-Werewolf Shaved for the INTERVIEW 🐺🪒 | It is a very big job, and a very small dog walks in.
-Yeti Is Our New LIFEGUARD 🏊⛄ | Nobody has ever been in danger on ice.
-Spaghetti Knot Came UNDONE 🍝😱 | Both towns feel a small pull, and then a big one.
-# --- one night only
-Midnight Market Sells SECRETS 🌙🤫 | One stand has a secret about a man with a cape, and it is on sale.
-The Night Lasted 3 DAYS 🌑😴 | Cliff has never been so happy, and the roosters have lost their minds.
-Full Moon, Full HOUSE 🌕🏠 | Every werewolf in the country has booked the same bakery.
-Someone Left the CIRCUS Here 🎪😳 | It is morning, and there is a tent on the square with nobody in it, and it is hungry.
-Night Bus Full of KINGS 👑🚌 | Twelve kings are on the way to the same party, and they all want the front seat.
-The Dream Truck CRASHED 😴🚛 | All the dreams of the week fall out on the square, and some are not for kids or for anybody.
-Vampire on JURY Duty ⚖️🧛 | The case is at noon, and it is about a stolen tomato.
-Halloween Every SINGLE Day 🎃📅 | The town likes it too much, and the monsters start to feel very ordinary.
-Lost Vampire TOURIST 🧛🗺️ | Another vampire comes to town, with a camera and no shame at all.
-Bedtime Story Came TRUE 📖😱 | Granny Pearl reads it to the town, and she always forgets how it ends.
-The Haunted House Is SCARED 🏚️😨 | A family moved in, and they have a trumpet.
-Night Market Ate the MONEY 💸🌙 | The coins are chocolate, and the bank only finds out in the morning.
-Wolf Howled the WRONG Song 🐺🎵 | It is very catchy, and now nobody in town can stop.
-Vampire Babysits 12 BABIES 👶🧛 | They are not afraid of him at all, and they are faster.
-Somebody Unplugged the STARS ⭐🔌 | Tank needed the socket for his mixer.
-Sleepover at the CASTLE 🏰😴 | The whole town stays the night because of a storm, and there are nineteen locked doors.
-Moonlight Tan Went WRONG 🌙😳 | Mei's lamp makes Cliff glow, and he has to hide in the dark.
+Giant Burger Blocks TRAFFIC 🍔🚧 | A burger falls off a truck, and it is the size of a house, and it has the right of way.
+Squirrels Invested in NUTS 🐿️📈 | The squirrels start a bank, and it is doing much better than the real one.
+Auto-Correct Changed the WORLD 📱🌎 | Every sign with a mistake becomes true, and the mayor cannot spell.
+Chicken Crossed the Road, WHY 🐔❓ | A scientist comes to town to finally ask her, and she wants a lawyer.
 The Tooth Fairy Is BROKE 🧚💸 | She comes to Cliff for a loan, because he has the oldest teeth in town.
+Ghost Is Scared of US 👻😨 | A new ghost screams every time it sees a person, and the whole town tries to calm it down.
+Vampire Got a STICKER 🏅🧛 | He was very brave at the doctor, and he will not take it off.
 Midnight Snack Fights BACK 🥪😠 | Tank opens the fridge at twelve, and it is not a good time for anybody.
-Last Bus, No DRIVER 🚌👻 | It comes anyway, and it knows everybody's stop.
-# --- more trouble in Oddly
-Oddly Runs Out of ODD 😐😱 | One morning everything in Oddly is normal, and the people are terrified.
-Two Oddlys, One MIRROR 🪞🙃 | There is another Oddly on the other side of the lake, and it is a little bit nicer.
-Oddly Adopted a VOLCANO 🌋🥰 | Mayor Nettle found it by the road in Oddly, and it was so small.
-The Sock Has a SMELL Now 🧦🤢 | Nobody in Oddly wants to say it to the sock.
-Oddly's New Law Is a SONG 🎵⚖️ | In Oddly you have to sing the traffic rules, and Officer Doyle is visiting.
-Postcards From ODDLY Bite 💌🦷 | Cliff sends Tank a card from Oddly, and it needs to be fed.
-Oddly Elected a CLOUD ☁️🗳️ | It is soft on everything in Oddly, and it cries at meetings.
-Everyone Has a TAIL Today 🐒😳 | It is a normal Wednesday in Oddly, and Mayor Biggs is there for lunch.
-The Oddly HICCUP Festival 😮🎉 | Oddly practises all year for it, and this year somebody brought a cure.
-Oddly Lost to a DUCK 🦆🏅 | The duck is now the owner of Oddly, and it has some changes in mind.
-Boring Man Visits ODDLY 😐👔 | He counts things in Oddly, and everything he counts becomes grey.
-Oddly's Soup Is a CITIZEN 🍲🪪 | It votes in Oddly, it has a passport, and it is missing.
-Tourists Broke ODDLY 📸😵 | They come to Oddly to see the strange things, and they put everything the right way up.
-Oddly Traded Days With NIGHT 🌗🔄 | Oddly wanted a change, and now the moon does breakfast.
-The Wind in Oddly Is LOST 🌬️🗺️ | It keeps asking people in Oddly for the way to the sea.
-# --- Tank, Mei and the others
-Baker Baked His OWN Twin 🍞👯 | Tank wanted some help in the kitchen, and the help wants the bakery.
-Inventor Invented the SPOON Again 🥄😤 | Mei has been working on it for two years, and nobody wants to say it.
-News Reporter Became the NEWS 📺😳 | Rosa is stuck in a tree with a goat, and she has to report about it.
-Mayor Lost His VOICE 🤐🎩 | It ran away, it is giving speeches in Oddly, and people like it better.
-Granny's Nephew Is REAL 👵😱 | He comes to visit, and he looks like all of them.
-Cop's Whistle Calls WOLVES 🐺👮 | He got it for a good price, and there is a lot of traffic today.
-Scared Baker Moved Into the OVEN 😨🍞 | It is warm, it is dark, and nobody can find him, says Tank, from the oven.
-Granny Knitted a BRIDGE 🧶🌉 | It holds, it is purple, and it is a little itchy.
-Mayor Wants a MOUNTAIN ⛰️🎩 | With his face on it, and the mountain has its own idea.
-Live News, WRONG Planet 📺🪐 | Rosa says good evening, and eleven eyes look back.
-Baker Hat Is GROWING 🍞📏 | It is through the roof now, and there are birds in it.
-Granny Won an ARMY Truck 👵🚜 | It was the second prize, and the first one was a ham.
-Inventor vs. One STUCK Jar 🫙😤 | Forty machines later the whole town is standing behind her.
-Baker Cried Into the DOUGH 😭🥖 | Now everybody who eats the bread cries too, at the mayor's birthday.
-Mayor Shrank in the WASH 🧺🎩 | It said cold water only.
-Granny Is an EX-Superhero 👵🦸 | Nobody asks her why she has a cave.
-Reporter Interviewed the FOG 🎤🌫️ | It says no comment, for forty minutes.
-Cop Lost the JAIL 👮🔑 | He is sure he left it next to the bank.
-Baker Sneezed the MENU 🤧📋 | Now everything is called soup.
-Everyone Moved One HOUSE Left 🏠⬅️ | The mayor wanted to see how long it takes for somebody to notice.
-Inventor's Coffee Is TOO Strong ☕💥 | One cup, and Mei finished next year.
-Mayor's Speech Put Birds to SLEEP 🐦😴 | They fall out of the sky very softly, and it is only page two.
-Baker Entered a STRONGMAN Contest 💪🍞 | He thought it was for strong bread.
-Granny's Bingo Is ILLEGAL 👵🎱 | There are three monsters, a judge and a horse in the back room.
-Reporter Lost the WEATHER 🌦️😳 | It was on the map a minute ago.
-Cop and Monster Swapped HATS 👮👹 | By lunch nobody is sure any more, and the monster is doing very well.
-Baker's Dozen Is 14 NOW 🥖😨 | One of them is not bread.
-The Mayor Is TWO Kids 🧥👦 | Pip finds out, in a very long coat, and nobody believes that either.
-Everyone Went to the WRONG House 🏠😳 | They all like it better, and they stay.
 Granny Beat the FINAL Boss 👵🎮 | He was sitting in her chair.
-Inventor Made a BORING Machine 😐🤖 | It makes everything boring, and it is the best thing she ever built.
-Mayor Married to His HAT 🎩💍 | It is only a paper, says the hat, but it wants half.
-Baker vs. the Last CROISSANT 🥐⚔️ | They both want to leave this town.
+Bedtime Story Came TRUE 📖😱 | Granny Pearl reads it to the town, and she always forgets how it ends.
+Slime Is the New CARPET 🟢🏠 | The mayor buys a beautiful green carpet and it follows him from room to room.
+Longest HANDSHAKE in the World 🤝⏳ | Two mayors, nobody wants to stop first, and it is day three.
+Skeleton Band Is TERRIBLE 💀🎸 | Four skeletons play music on each other and win a prize for courage.
+Parade Went the WRONG Way 🎺↩️ | It has been marching for two days and it is in another country.
+Vampire Wants a PET Rock 🪨🧛 | He picks one, and it is a very small troll.
+Sandwich With No END 🥪♾️ | Tank starts eating a sandwich at one side of town and is not hungry any more.
+The Fountain Gives BAD Advice ⛲😬 | People ask it everything now, and it has never been out of the square.
+Oddly Has No DOORS 🚪❌ | In Oddly people go in through the roof, and Cliff is not allowed to know how easy that is for him.
+Mummy Got TANGLED Everywhere 🧻🌀 | Linda walked around the town twice and now the whole town is one big knot.
+Night Shift for the SUN ☀️🌙 | The mayor wants light all day, and Cliff has nowhere to go.
+Dance Battle With a CACTUS 🌵🕺 | It has moves, and nobody wants to dance close.
+Frozen in Time, Except CATS ⏸️🐱 | Everybody stops, only Cliff and the cats can move, and the cats knew.
+Everyone Swapped JOBS Today 🔄👮 | Officer Doyle bakes, Tank makes arrests and he says sorry to everybody.
+Footprints on the CEILING 👣🙃 | They stop in the middle of the room.
+Seagull Declared WAR on Chips 🍟🐦 | One seagull, one bag of chips, and the town is under attack until Sunday.
+Bus 13 Has a 14th SEAT 🚌😱 | Nobody sits there, and it is always warm.
+Vampire Takes the STAIRS 🪜🧛 | He could fly, but someone is watching, and it is the 40th floor.
+Garlic Came Back STRONGER 🧄💪 | It has been on holiday in Italy, and it learned to sing.
+Everything I Touch Turns PURPLE 💜😱 | It is only funny until Officer Doyle shakes hands.
+Dog Ate the Police CAR 🐶🚓 | Officer Doyle has to follow the siren.
+Meatball Rolled for 3 DAYS 🍝⛰️ | A meatball rolls down the hill, gets bigger, and has a fan club.
+Splinter Turned Me Into WOOD 🪵😱 | Officer Doyle is a very nice table now.
+Oddly's Bank Trades HATS 🎩🏦 | In Oddly a hat is money, and Mayor Biggs visits, the richest man in the world.
+Hide the Slime CONTEST 🟢🙈 | It is as big as a house, and it is under a blanket.
+Rain Falls UP in Oddly 🌧️⬆️ | Everybody in Oddly has wet knees, and an umbrella for their shoes.
+Town Mascot Is TERRIFYING 🧸😨 | The mayor wanted something friendly with a lot of teeth.
+Trolls Live Under the ESCALATOR 🧌⬆️ | The bridge was too expensive, so now you answer three riddles to go upstairs.
+Lemonade Made Everyone HONEST 🍋😬 | Mei's lemonade makes people say what they really think, during the mayor's speech.
+Werewolf Shaved for the INTERVIEW 🐺🪒 | It is a very big job, and a very small dog walks in.
+Traffic Light Fell in LOVE 🚦❤️ | It has been red for a week, because it likes a mailbox.
+Truth Glasses Show EVERYTHING 🤓😳 | Whoever wears them sees what people really are, and Pip has one hour.
+Hot Sauce Statue SWEATS 🗿🌶️ | Tank builds a statue out of peppers, and nobody can stand close enough to complain.
+Witch Lost Her DRIVING License 🧙🧹 | Officer Doyle stops a witch for flying on the wrong side of the moon.
+Noodle BRIDGE Collapsed Again 🍜🌉 | The mayor saves money on the new bridge.
+Lost Vampire TOURIST 🧛🗺️ | Another vampire comes to town, with a camera and no shame at all.
+Kid Has PROOF Again 📸😤 | This time it is a video, and it is eleven minutes of his own shoe.
+Clock Runs BACKWARDS Today ⏰🔄 | Everybody gets younger until lunch, and Cliff becomes only 299.
+The Coffin Has WHEELS ⚰️🛞 | Cliff's bed rolls down the hill with him in it, through a parade, and gets second place.
+Invisible Paint Was a MISTAKE 🎨🫥 | Mei paints the new bench, and then nobody can find the bench, the bakery or Tank.
+Snowmen Built a HUMAN ☃️😳 | The snowmen take revenge and build a man out of socks and put him in the sun.
+Super Speed, Zero BRAKES 💨🧛 | Cliff runs too fast and keeps arriving before he left.
+Free Ice Cream Is a TRAP 🍦🪤 | An ice cream truck gives everything away, and nobody asks why it has teeth.
+Sleepover at the CASTLE 🏰😴 | The whole town stays the night because of a storm, and there are nineteen locked doors.
+Worst Magic Show WINS 🎩🏆 | Everybody is trying to lose, and that is harder than it looks.
+Wizard Forgot His PASSWORD 🧙🔑 | The spell has nine letters and a number, and he has one try left.
+Kid Hired a DETECTIVE 🕵️😤 | The detective follows Cliff for a week and says he is a very nice bat.
+The Squid Wants a HUG 🦑🤗 | A giant squid hugs the clock tower and will not let go until somebody says it back.
+Scared Baker Moved Into the OVEN 😨🍞 | It is warm, it is dark, and nobody can find him, says Tank, from the oven.
+Fish Fly South from ODDLY 🐟🍂 | It is autumn in Oddly, and the fish leave through the sky, with luggage.
+Ghost Lost Its SHEET 👻🧺 | The washing day goes wrong and a completely invisible ghost is very embarrassed.
+Vampire Buys a BICYCLE 🚲🧛 | The cape has other plans.
+Skeleton Hates the DOG 💀🐶 | One small dog falls in love with a skeleton for the obvious reason.
+Cop and Monster Swapped HATS 👮👹 | By lunch nobody is sure any more, and the monster is doing very well.
+Eight-Legged Dance CLASS 🕷️💃 | A spider gives dance lessons and everybody has six legs too few.
+Cop Arrested HIMSELF 👮🔗 | He follows the clues, and he has to be honest.
+Fog Machine Never STOPPED 🌫️😵 | Nobody has seen anybody since Friday, and there is one person too many.
+Olympic Napping TEAM 😴🥇 | Quietville is finally good at something, and there is a monster in lane four.
+Sleeping Is ILLEGAL Here 😴🚫 | In Oddly they sleep on the bus to Quietville, and Gus has had enough.
+SUNSCREEN Level 5000 ☀️🧴 | Mei makes a sun cream so strong that the SUN gives up.
+We Lost the LETTER E 🔤😱 | Som body stol it, and NOBODY can ask for h lp.
+My Camera Works BACKWARDS 📸🔄 | It shows what happened one minute before, and he is always one minute late.
+Inventor's Coffee Is TOO Strong ☕💥 | One cup, and Mei finished next year.
+The Bridge Wants a TIP 🌉💵 | It has been holding people up for sixty years.
+Vampire Learns to SWIM 🏊😨 | The teacher is six years old and very strict.
+Reporter Interviewed the FOG 🎤🌫️ | It says no comment, for forty minutes.
+Vampire Cooks Without TASTING 🍳🧛 | He gives everybody seconds, and nobody can say it.
+100 Bats, One SHOWER 🦇🚿 | Cliff's cousins come to stay for a night and there is only one bathroom.
+Bench Left With My MOM 🪑💨 | It was a very comfortable bench, and very fast.
+Monster Bought a Bus PASS 👹🎫 | A monster takes the bus to attack the town, and it gets a discount.
+Vampire Builds a SHED 🔨🧛 | It has a tower, a dungeon and a moat.
+Moon Came to VISIT Again 🌕🧳 | It only wants to pick up something it forgot in the bathroom.
+The Vampire Fan CLUB 🧛⭐ | Eleven kids believe in vampires, and they all think it is Tank.
+Shadow Ran Away With MINE 👤💨 | Two shadows go on a holiday together, and everybody looks a little flat.
+Frog Prince Wants a REFUND 🐸👑 | He likes being a frog, and he wants the prince part taken off.
+Snow Globe Has REAL People ❄️🔮 | Somebody shakes it, and the town falls over.
+Everyone Walks BACKWARDS Here ⏪🚶 | It is Tuesday in Oddly, and Cliff meets everybody before he meets them.
+Sun Came Up Too EARLY ☀️🧛 | The clock in town is one hour wrong, and Cliff has to cross the square under a sofa.
+The Rock Won a PRIZE 🪨🏆 | A rock is citizen of the year, and it did not come to the party.
+Mayor Wants a MOUNTAIN ⛰️🎩 | With his face on it, and the mountain has its own idea.
+Toilet Predicts the FUTURE 🚽🔮 | It is always right, and nobody wants to say how they know.
+Granny Won an ARMY Truck 👵🚜 | It was the second prize, and the first one was a ham.
+Pizza Delivery From the FUTURE 🍕⏰ | A pizza comes for tomorrow's order, with a warning on the box.
+Phone Call From MYSELF 📞😳 | He says do not eat the soup, and Tank has just finished it.
+Tiny Dragon Lights the BBQ 🔥😳 | A lizard the size of a shoe says it is a dragon and the whole town plays along.
+Nobody Notices the FANGS 🦷🙄 | Cliff wins a prize for the best smile, and they want a close-up.
+Haunted Sweater CHOSE Me 🧥👻 | It picks one person every winter, and Tank is an extra large.
+Hide and Seek, 9 YEARS 🙈⏳ | Somebody never came out, and he is winning.
+Garden Hose Is a SNAKE 🐍💦 | It is both, depending on the day.
+Town Meeting Never ENDED 🏛️⏳ | It is still going, and they have elected a chair, a real chair.
+Eclipse Is LATE Again 🌑⏰ | The town is waiting with special glasses, and the moon overslept.
+Free Hats Have a CATCH 🎩😨 | Everybody who wears one agrees with the hat.
+Somebody Ate the BRIDGE 🌉😋 | There are bite marks, and they are very neat.
+Oddly Opened a NOTHING Store 🛍️🫥 | The shop in Oddly sells nothing, and it is sold out.
+Salad Bar FIGHT Club 🥗🥊 | The vegetables at the bakery have been training at night.
+Aliens Came for the BREAD 👽🥖 | They crossed the galaxy for Tank's bread, and it is Sunday, and the bakery is closed.
+Vampire Lost His LUGGAGE 🧳😱 | Somebody opens the wrong suitcase, and there is a small coffin in it for his socks.
+Oddly's Statue SNORES 🗿😴 | The statue in Oddly sleeps all day, and tonight it is having a nightmare.
+Popcorn Up to Our NECKS 🍿😳 | The mayor buys one big corn for the festival, and somebody turns on a lamp.
+Monster Needs GLASSES 👓👹 | A monster has been attacking the wrong building for three weeks, and it is the same tree.
+The Oddly HICCUP Festival 😮🎉 | Oddly practises all year for it, and this year somebody brought a cure.
+He's 300 and Forgot His AGE 🎂🧛 | The town makes a birthday cake for Cliff and asks how many candles.
+Oddly's Lake Is SOUP 🍲🏞️ | It is the soup of the day, and today it is fish, and the fish are upset.
+Copy Machine Copied the MAYOR 🖨️🎩 | Now there are thirty, and none of them did it.
+He Can Hear EVERYTHING 👂🧛 | Cliff's super hearing goes wrong, and the whole town chews at the same time.
+The Whole Town DREAMED the Same 😴💭 | They all dreamed about a chicken, and now it is standing on the square.
 Cop Wrote the Sun a TICKET ☀️🎫 | For looking at people.
+Eating Contest With a MONSTER 👹🌭 | It ate the hot dogs, the table and the prize, and it is still second.
+Vampire at the POOL Party 🏊🧛 | He sinks like a stone, walks along the bottom and comes out the other side.
+Reporter Almost Caught HIM 🎥🧛 | Rosa follows the mystery hero live, and he is holding her microphone.
+Gargoyle Fell in the SOUP 🗿🍲 | A stone gargoyle slips off the roof, lands in Tank's soup and says it needs salt.
+Snow in the KITCHEN Only 🍳❄️ | It is a very small winter, and it is only in Tank's kitchen.
+The Fog Has a FACE 🌫️😶 | Fog comes to town, sits down in the square and asks what everybody is looking at.
+Wallpaper Is WINKING at Me 😉🏠 | Only at Tank, and only when nobody else looks.
+Giant Crab Cuts HAIR 🦀✂️ | A crab opens a barber shop with its claws and everybody gets the same haircut, half of one.
+Everyone Went to the WRONG House 🏠😳 | They all like it better, and they stay.
+Talking TOAST Knows Secrets 🍞🤫 | Mei's new toaster prints the truth on every slice.
+Who Is the 6th TWIN 👯❓ | There were two yesterday.
+World's Longest FRENCH Fry 🍟📏 | It goes through eleven houses, and someone at the other end is eating.
+Oddly Elected a CLOUD ☁️🗳️ | It is soft on everything in Oddly, and it cries at meetings.
+Missing: One HILL ⛰️🔍 | It was behind the bakery, and Granny Pearl says it went for milk.
+Someone Left the CIRCUS Here 🎪😳 | It is morning, and there is a tent on the square with nobody in it, and it is hungry.
+Granny Knitted a BRIDGE 🧶🌉 | It holds, it is purple, and it is a little itchy.
+Race Against My SHADOW 🏃👤 | It cheats in the evening.
+Reporter Lost the WEATHER 🌦️😳 | It was on the map a minute ago.
+The Elevator Goes SIDEWAYS 🛗➡️ | The town hall gets a new elevator, and it opens in people's kitchens.
+Ants Carried Away the BAKERY 🐜🍞 | The whole building is moving very slowly to the left.
+Ghost Became Our TEACHER 👻📚 | A ghost teaches history and it is mostly about how rude everybody was to it.
+Door-to-Door Door SALESMAN 🚪🙃 | A man in Oddly sells doors to people without walls.
+Cop Lost the JAIL 👮🔑 | He is sure he left it next to the bank.
+Slime Joined a GYM 💪🟢 | A slime wants muscles, eats all the weights and becomes the strongest puddle in town.
+I Pulled ONE Thread 🧵😱 | Now nobody in the town has a sweater, and there is a hole in the sky.
+Granny's Bingo Is ILLEGAL 👵🎱 | There are three monsters, a judge and a horse in the back room.
+Vampire Allergic to CAMPING ⛺🧛 | Everybody sits around a fire and tells scary stories about somebody exactly like him.
+Shoes Walked Off WITHOUT Me 👟🏃 | All the shoes in town leave at noon, in a line, and they know where they are going.
+Statue Wants to TALK Again 🗿🗣️ | It remembered one more thing, and it starts from the beginning.
+Pillow Fight Went TOO Far 🛏️💥 | The pillows started it.
+Mayor Married to His HAT 🎩💍 | It is only a paper, says the hat, but it wants half.
+Birds Walk, People FLY 🐦😱 | A mix-up in Oddly, and Cliff is finally allowed to do it in public.
+Three Wishes, All SOUP 🧞🍲 | Tank was hungry, and now the town has a problem.
+Slime Ate My HOMEWORK 📝🟢 | Pip finally has a true excuse and it is the only thing nobody believes.
+Weather Machine Has OPINIONS 🌦️😒 | It only gives sun to people it likes.
+Town Diary Wrote BACK 📖😱 | Rosa finds an old book that writes down what will happen, and it has bad handwriting.
+Magic Hat Ate the MAGICIAN 🎩😱 | The rabbit finishes the show.
+He Fell Asleep UPSIDE Down 🙃😴 | Tank finds Cliff hanging from the lamp, and now the whole town tries it for their backs.
+Potato Has a Better JOB 🥔💼 | A potato gets hired at the bank, and it is employee of the month.
+He Turned Into the WRONG Animal 🦆🧛 | He wanted a bat and it is a duck, all week.
+Sleepwalking GIANT Stepped on Us 😴🦶 | A giant walks through town every night asleep, and he must not be woken up.
+One Balloon Lifted the TOWN 🎈🏘️ | It was a very good balloon, and it was tied to the clock tower.
+Hero of the Week Is BREAD 🥖🏅 | It fell on a monster at the right time.
+The Map Is MOVING Again 🗺️😵 | There is a red X on it, and it is behind Tank.
+The UFO Wants HELP Parking 🛸🅿️ | It has been circling the town for three days, and it is too proud to ask.
+Hail the Size of HATS 🧢🌨️ | It is hats, it is raining hats, and one of them is angry.
+Hiccups Shook the TOWN 😮💥 | Tank has them, and the houses jump with him.
+Soup Is LOOKING at Me 🍲👀 | Tank makes a soup with eyes, and it does not blink.
+Monster Trucks Are Real MONSTERS 🚚👹 | The mayor orders a monster truck show and nobody reads the small letters.
+Alarm Clock Has No MERCY ⏰😭 | It is alive, it follows people home, and it thinks they are lazy.
+Vampire Signs Up for DANCE 💃🧛 | He only knows one dance, it is from 1712, and it goes viral.
+Printer Prints the FUTURE 🖨️🔮 | Every page is what happens next, and somebody spilled coffee on the last one.
+Vampire Reads the NEWS 📰😱 | He fills in for Rosa, and he only has old news.
+Magic Beans, WRONG Beans 🌱😳 | Tank grows a beanstalk that goes down.
+Kangaroo Delivers the MAIL 🦘📦 | Every package has been jumping for forty minutes.
+Live News, WRONG Planet 📺🪐 | Rosa says good evening, and eleven eyes look back.
+Vampire Is a WEDDING Singer 🎤💒 | He knows only sad songs from 1740, and everybody cries, and he gets booked for a year.
+Night Bus Full of KINGS 👑🚌 | Twelve kings are on the way to the same party, and they all want the front seat.
+Broom Got the City KEY 🧹🔑 | It saved us all, says the mayor, and it is a very quiet hero.
+Cape Got Stuck in the DOOR 🧥🚌 | The bus drives off with his cape and most of Cliff.
+Skeleton Lost His HEAD 💀🔍 | A skeleton's head rolls away and gives everybody directions while the body looks in the fridge.
+Bees Built a Second TOWN 🐝🏘️ | It is smaller, better, and it has a nicer mayor.
+Vampire Is a TOUR Guide 🗺️🧛 | He says and here is where I fell off a horse, in front of a house from 1690.
+Vampire on JURY Duty ⚖️🧛 | The case is at noon, and it is about a stolen tomato.
+Cop's Whistle Calls WOLVES 🐺👮 | He got it for a good price, and there is a lot of traffic today.
+Paper Plane to ANOTHER Planet ✈️🪐 | Pip folds one really well, and they send it back with a grade.
+Vampire Does the DISHES 🍽️🧛 | He has four hundred cups and he remembers all of them.
+Borrowed Sugar Became a WAR 🍬⚔️ | It was one cup, in 1988, and Granny Pearl has a list.
+Shrink Ray vs. GRANNY 👵🔬 | She is three inches tall and still in charge.
+Baker's Dozen Is 14 NOW 🥖😨 | One of them is not bread.
+The Dust Has a UNION 🧹🪧 | In Oddly the dust goes on strike, and everything is so clean that it squeaks.
+Oddly Runs Out of ODD 😐😱 | One morning everything in Oddly is normal, and the people are terrified.
+Bus Full of CLIFFHANGERS 🧗🚌 | Everybody on the bus stops talking in the middle of a.
+Talking Sock Is in CHARGE 🧦👑 | The giant sock of Oddly gives a speech every noon, and it is always the same word.
+He Said It's KETCHUP 🍅😅 | Cliff drinks tomato juice at a wedding, and one drop starts a big rumour.
+Vampire Has a COLD 🤧🦇 | Every sneeze turns him into a bat, and it is allergy season.
+Ghost Choir World TOUR 👻🎤 | They come back with T-shirts and a second song.
+Everyone Woke Up FAMOUS ⭐😳 | There is nobody left to watch.
+Genie Is on LUNCH Break 🧞🍔 | The town has three wishes and a sign that says back at two.
+Vampire Goes to YOGA 🧘🧛 | He can hold the bat pose for eleven hours.
+Mummy vs. a Revolving DOOR 🧻🚪 | Linda went in at nine, and she is still going in.
+Lights Turn On the DARK 💡🌑 | In Oddly the lamps make it dark, and Cliff has never felt so at home.
+Lights Go OUT at 8:08 💡🌑 | Every night, for eight seconds, and one thing is always in another PLACE.
+The Dream Truck CRASHED 😴🚛 | All the dreams of the week fall out on the square, and some are not for kids or for anybody.
+We Lost the ROAD 🛣️😳 | It was here yesterday, and the bus is still waiting for it.
+Wrong Number Called a MONSTER 📞👹 | He is on his way, and he sounds so happy that somebody called.
+The Mist Wants RENT 💸🌫️ | The creepy mist by the lake says it was here first, and it has papers.
+Wrong Bus to the MOON 🚌🌕 | It was number 31, not number 13.
+Vampire Passport PHOTO 📸🧛 | Every picture shows an empty suit, and the bus company says he has to smile.
+Snow Fight, No SNOW ⛄🥔 | They use mashed potatoes, and Greg is the referee.
+Lost and Found FOUND Something 📦👀 | One box in the town hall is breathing.
+Moonlight Tan Went WRONG 🌙😳 | Mei's lamp makes Cliff glow, and he has to hide in the dark.
+Nobody Can Stop CLAPPING 👏😵 | It starts at a speech, and it was not even a good speech.
+Vampire at the DENTIST 🦷🧛 | The dentist wants to file down his fangs, and Cliff has to find a reason to keep them.
+Teddy Bears Had a MEETING 🧸😠 | They are tired of being held by the arm.
+Crystal Ball Shows REPEATS 🔮📺 | The fortune teller only gets last week, and she is always right.
+A Loan of ONE Dollar 💵😬 | The interest is the whole town.
+Flying Carpet Is AFRAID of Heights 🧞😨 | It drives, very low.
+A Hero Took CREDIT for It 🦸🙄 | A man with a big chin says he did it, and now he has to do it again tomorrow.
+Cloud Followed Me HOME ☁️🏠 | Tank feeds a cloud once, and now it is at the door every night.
+Laser Pointer Moves the MOON 🌕🔦 | A cat follows it.
+Vampire Joined the CHOIR 🎤🧛 | He can sing one note for three days, and the choir master is afraid to stop him.
+Shadow Shop Sold MINE 👤🛍️ | In Oddly you can buy a shadow, and Cliff finally wants a nice one.
+Mirror Got a BETTER Me 🪞😤 | Tank's reflection is braver, taller, and wants to swap.
+Clouds Are FURNITURE Now ☁️🛋️ | In Oddly you sit on clouds, and it is about to rain sofas.
+The Haunted House Is SCARED 🏚️😨 | A family moved in, and they have a trumpet.
+Trampoline Over the BAKERY 🤸🍞 | Tank jumped once, and nobody has seen him since lunch.
+Squid Applied for ART School 🦑🎨 | It paints everybody at the same time with eight arms, and the ears are always wrong.
+Tug of War, 4 DAYS 🪢😩 | Nobody knows who is on the other end.
+Vampire vs. an Automatic DOOR 🚪😤 | The door at the shop does not see Cliff, and people start to notice.
+Pigeon Cop Quit His JOB 🐦👮 | He says the paper work is worse than the hours.
+Boring Man Visits ODDLY 😐👔 | He counts things in Oddly, and everything he counts becomes grey.
+Vampire Hates SMALL Talk 😬🧛 | He meets the mayor in an elevator, and it stops.
+Hamster Mayor for a DAY 🐹🎩 | It is the best day the town has ever had, and Mayor Biggs is a little quiet.
+It's Raining SOCKS, Only Left 🧦🌧️ | Only left ones, and the whole town looks up and waits for the other half.
+The Vampire TRAP Caught Him 🪤😭 | It works perfectly, and he is in it.
+The Chairs Sit on US 🪑😨 | In Oddly it is chair day, and Cliff is a very popular seat.
+Pumpkin RACING Is Dangerous 🎃🏁 | They have steering wheels but no opinion about stopping.
+Banana LAWYER Wins Everything 🍌⚖️ | A banana starts defending people in court, and nobody can find a mistake.
+Monster Got a Library CARD 👹📚 | A huge monster borrows one book and is so afraid of the late fee that it cannot sleep.
+Lost One KEY, Found 900 🔑😳 | One of them opens the lake.
+His Excuse Became a HOLIDAY 📅😂 | He says it is National Bucket Day, and now it is.
+Jelly Town Is WOBBLING 🍮😵 | Something in the water turns every building into jelly, and it is windy.
+Vampire Tries a JOB 💼🧛 | He works at a bank for one day, only at night, and he guards it from himself.
+Somebody Unplugged the STARS ⭐🔌 | Tank needed the socket for his mixer.
+Spelling Bee Has a BEE 🐝🔤 | It is very good, and it does not like losing.
+The Secret Room Had a SECRET 🚪🤫 | Behind it is another one, and another one, and then Oddly.
+Worst Vampire Disguise EVER 🥸🧛 | Cliff puts on a moustache over his moustache, and it works.
+Everything Is 3 INCHES Left 📏😵 | Somebody moved Oddly a little bit, and nobody can hit a door.
+Vampire Goes to the ZOO 🦇😭 | He meets the bats, and he takes it personally.
+Earthquake Was Just DAVE 🌍🕺 | Somebody very big lives under the town, and he is learning to dance.
+Vampire Hosts a DINNER 🍽️🧛 | Everybody is coming, and there is only tomato juice and one chair.
+The Garlic Pizza TRAP 🍕😨 | Pip orders forty garlic pizzas to prove it once and for all, and he is allergic.
+Tourists Broke ODDLY 📸😵 | They come to Oddly to see the strange things, and they put everything the right way up.
+Magnet Boots Stole the TOWN 🧲👢 | Mei tests them for one minute, and now she is wearing a car.
+Inventor vs. One STUCK Jar 🫙😤 | Forty machines later the whole town is standing behind her.
+He Finally Gave UP 😢🧛 | He stops trying, and Cliff misses it, and he starts leaving hints.
+The Town Doctor Heard NOTHING 🩺😳 | Cliff has no heartbeat, so he hides a clock under his shirt, and then it is noon.
+Football Match vs. GHOSTS 👻⚽ | The ball goes right through them, and they think that is a point.
+Hamster Retired, Lights OUT 🐹💡 | It wants a holiday, and the town needs somebody to run in the wheel.
+Vampire Fixes a SINK 🔧💦 | He says he knows how, because he saw the first one.
+Gnomes Moved the GARDEN 🧙🌷 | The garden gnomes got bored and took it with them.
+Space Slime Wants to TALK 🟢🚀 | It has come a very long way to discuss the car insurance of the town.
+Everyone Got the Same LETTER 💌😱 | It says I know what you did, and the whole town says sorry.
+Superhero School Is for BABIES 🦸👶 | Cliff has to take a class called how to land.
+Octopus Plays 8 INSTRUMENTS 🐙🎺 | It is a one-man band, and it wants to be paid eight times.
+Silence Contest Got LOUD 🤫📢 | The whole town plays the quiet game, and a slime walks in.
+Turtle Won the RACE Again 🐢🏆 | The whole town lost money, for the third year.
+Secret Handshake With a VAMPIRE 🤝🤫 | Pip and Cliff have to work together for one night, and both say it never happened.
+Secret Hero, WORST Hiding Place 🫣🧛 | He is behind the smallest plant in the world.
+My TV Watches ME Now 📺👀 | The televisions in town got bored of us and changed channel.
+Snail Mail Is TOO Slow 🐌📬 | The new mail man is a real snail, and today it brings a warning from last year.
+Bats Rented Our ATTIC 🦇🏠 | Two hundred bats move in upstairs and hang their washing upside down.
+Halloween Every SINGLE Day 🎃📅 | The town likes it too much, and the monsters start to feel very ordinary.
+Werewolf Got PROMOTED 🐺📈 | Howard is the boss now, and he has to teach a new werewolf who wants to be a vegetarian.
+Two Oddlys, One MIRROR 🪞🙃 | There is another Oddly on the other side of the lake, and it is a little bit nicer.
+The Last Donut RUNS 🍩🏃 | Only one donut is left in town, and it knows it.
+Ghosts Hate Our WIFI 👻📶 | The new internet goes right through the ghosts, and now they all know the weather.
+Rug Pulled a PRANK 🧶😂 | It has waited forty years for this.
+Aliens Want Our MAYOR 👽🎩 | They picked him as the smartest person on the planet, and nobody wants to correct them.
+Pencil Draws What It WANTS ✏️👀 | Rosa's pencil draws a door, and somebody opens it.
+Inventor Invented the SPOON Again 🥄😤 | Mei has been working on it for two years, and nobody wants to say it.
+I Pressed the RED Button 🔴😱 | It said do not press, and Tank wanted to know why it was so polite.
+Yeti Is Our New LIFEGUARD 🏊⛄ | Nobody has ever been in danger on ice.
+Chocolate RAIN Is Not Fun 🍫🌧️ | Everybody is happy for four minutes, and then it hardens.
+Chess Match, REAL Horses ♟️🐴 | One of them went home.
+NOBODY Lives at Number 7 🏚️👀 | Nobody is his name, and he is having a party.
+Robot Wants a BIRTHDAY 🤖🎂 | Mei's robot asks when it was born, and the answer is Tuesday, so it is every Tuesday.
+Parrot Told EVERYONE Everything 🦜🤐 | A parrot from Cliff's castle flies through the town repeating what he says when he is alone.
+Mood Ring Controls the WEATHER 💍⛈️ | Officer Doyle finds a ring, and he is a sensitive man.
+Vampire Has No REFLECTION 🪞😳 | The town opens a hall of mirrors, and Cliff is the guest of honour.
+Slime Wants Its PEN Back 🖊️🟢 | It kept one pen from the bank, and somebody in town borrowed it.
+The Night Lasted 3 DAYS 🌑😴 | Cliff has never been so happy, and the roosters have lost their minds.
+Knock at the DOOR, No Door 🚪👻 | Somebody knocks every night, and that house burned toast and has no front.
+A Yawn Infected EVERYONE 🥱😵 | It started at the bakery, and it is now in Oddly, and it is coming back.
+Staring Contest With a FISH 🐟👁️ | Officer Doyle has been there since Monday.
+Next Stop, NOWHERE 🚌🌫️ | Somebody finally gets off there, and he likes it.
+Vampire Babysits 12 BABIES 👶🧛 | They are not afraid of him at all, and they are faster.
+Cake Refuses to Be CUT 🎂😤 | Every time somebody brings a knife the cake makes a very good point.
+Oddly Adopted a VOLCANO 🌋🥰 | Mayor Nettle found it by the road in Oddly, and it was so small.
+Vampire Finds His BABY Photo 🖼️👶 | It is a painting, and there is a bat in a bonnet.
+Bubble Gum Ate the BUS 🍬🚌 | Pip blows one bubble too many, and bus 13 is inside it.
+My Zipper Opened a CASTLE 🏰🤐 | It is the wrong zip, and there is a king in there.
+The Mummy Bought a HOTEL 🏨🧻 | The mummy is on the other side of the desk now, and she gives nobody a refund.
+Vampire Has 400 CATS 🐱🧛 | One cat follows him home, and it tells the others about the fridge.
+The Stairs Are SHY Here 🪜😳 | In Oddly the stairs hide when somebody looks at them.
+A Star Fell and It's RUDE ⭐😒 | It grants wishes, but it comments on them first.
+Floating Trees Dropped a COW 🐄🌳 | In Oddly the trees float, and so does everything that eats them.
+Tornado Is Just LONELY 🌪️🥺 | It keeps hugging houses, and it has to learn to let go.
+The Mayor Is TWO Kids 🧥👦 | Pip finds out, in a very long coat, and nobody believes that either.
+Giant Tooth Opened a DENTIST 🦷🏥 | It is very careful, and it cries when it finds sugar.
+Vampire at the BARBER 💈🧛 | He cannot see himself in the mirror, so he has to trust them.
+Fishing Contest Caught a CAR 🎣🚗 | Somebody was still in it, and he won second place.
+My Vampire School TALK 🏫🧛 | It is called my neighbour is a vampire, and he gets a B for spelling.
+Granny's Nephew Is REAL 👵😱 | He comes to visit, and he looks like all of them.
+Ghost Ship on MAIN Street 🚢👻 | A ghost ship parks in front of the bakery and the captain asks for the sea.
+Night Market Ate the MONEY 💸🌙 | The coins are chocolate, and the bank only finds out in the morning.
+Vampire Meets a Vampire HUNTER 🏹🧛 | A famous vampire hunter rents a room in Cliff's castle, because it is cheap.
+Vampire Tries to WHISPER 🤫📢 | He has a very dramatic voice, and it is a surprise party.
+Vampire Got a TAN 🏖️🧛 | Tank gives Cliff a beach holiday as a gift, and he cannot refuse without crying.
+Tape Holds the Town TOGETHER 🩹🏘️ | The mayor fixed everything with tape for ten years, and it is a warm day.
+He Can't Come In UNINVITED 🚪🧛 | Vampires must be invited, so Cliff has stood outside a birthday party for four hours.
+Town Sign Is a LIAR 🪧🤥 | It says 0 monsters, and one of them wants it changed.
+Taco Tuesday Is CURSED 🌮😨 | Every Tuesday one person in town turns into a taco until Wednesday.
+Crab Stole the STATUE 🦀🗿 | A crab needs a new shell and picks the statue of the mayor.
+The Wind in Oddly Is LOST 🌬️🗺️ | It keeps asking people in Oddly for the way to the sea.
+Sock Puppets Want FREEDOM 🧦✊ | They have had a hand in there for too long.
+Werewolf Needs a BABYSITTER 🐺🍼 | Howard's nephew is a puppy at night, and Cliff has to look after him for one evening.
+Owls Are JUDGING Us 🦉😒 | Forty owls sit around the square every night and hold up numbers.
+Something Is Living in the FOUNTAIN ⛲👀 | Coins thrown in the fountain come back with a note that says not enough.
+My Neighbor Sleeps in a COFFIN ⚰️😴 | A bed inspector visits every house in town.
+Yeti Opened a CAFE ❄️☕ | Greg only sells ice, and the menu has eleven kinds of it.
+Haunted CHEESE Took Over 🧀👻 | The older it gets the more it talks, and it is ninety.
+Skeleton Went to the DOCTOR 💀🩺 | He says his stomach hurts, and everybody is too polite to say it.
+A Bat in the TALENT Show 🦇🎤 | Cliff flies onto the stage by accident, and he wins, and he has to pick up the prize as himself.
+Bus Driver Never BLINKS 🚌👁️ | The passengers have been watching Gus for an hour, and they have a bet.
+Baker Cried Into the DOUGH 😭🥖 | Now everybody who eats the bread cries too, at the mayor's birthday.
+The Piano Plays US 🎹😱 | It has good taste, but it hits hard.
+He Saw NOTHING This Time 🙈😳 | It is the only time there was really something to see.
+Vampire Joined Night SCHOOL 📚🌙 | He picks a history class, and he was there for all of it, and it is wrong.
+Fish Moved to the CITY 🐟🏙️ | One fish decides it can walk, and it looks for an apartment.
+Bread Rose to the ROOF 🍞😱 | Tank adds one spoon of yeast too many, and the bakery is inside the bread now.
+Monster Club Needs a NAME 👹📝 | A hundred monsters vote for six hours, and it is a tie between two very bad ones.
+Rainbow Is Missing a COLOR 🌈🔍 | Somebody took yellow, and the bananas are very confused.
+Mushroom Grew a KINGDOM 🍄👑 | One mushroom in the park says it is a king and the grass has to ask before growing.
+Thunder Has STAGE Fright ⛈️😳 | It can only do it when nobody is listening.
+Houses Went for a WALK 🏠🚶 | In Oddly the houses stretch their legs on Sundays, and some do not come back.
+Monster Under EVERY Bed 🛏️👹 | The monsters under the beds go on strike and ask for pillows.
+Umbrella Factory Made It RAIN ☔🏭 | Business was slow, so they fixed the sky.
+Golf Ball Hit the MOON ⛳🌕 | It was a good shot, and the moon hit it back.
+Oddly Banned the COLOR Blue 🔵🚫 | Mayor Nettle bans blue in Oddly, and nobody told the sky.
+Somebody Said BEETLE 3 Times 🪲😨 | It is just a beetle, but he brought his family, and they stay for a month.
+Oddly's Soup Is a CITIZEN 🍲🪪 | It votes in Oddly, it has a passport, and it is missing.
+Jetpack for the MAILMAN 🚀📬 | The letters arrive very fast now, mostly on the moon.
+Gravity Costs EXTRA Here 💰🙃 | Cliff did not pay the gravity bill in Oddly.
+Mayor Lost His VOICE 🤐🎩 | It ran away, it is giving speeches in Oddly, and people like it better.
+The Mayor Is a TREE Today 🌳🎩 | Mayor Nettle takes a day off in Oddly and a tree does it better.
+Vampire Goes on a DIET 🍅😩 | No more tomatoes for a week, and he starts to see them everywhere.
+Oddly's Weather Is a PERSON 🌦️🧍 | His name is on the door in Oddly, and he has a bad day.
+Cactus Wants Free HUGS 🌵🤗 | A lonely cactus walks around the square with its arms open and nobody can say no politely.
+Granny vs. 20 MONSTERS 👵💥 | She thinks it is her book club, and they are too scared to say no.
+Llama Drama at the BANK 🦙💸 | A llama wants a loan, and it spits when it is nervous.
+Snowman Refuses to MELT ☃️😤 | It is August and one snowman stays out of pure stubbornness, and it is bringing friends.
+Vampire Counts SHEEP Wrong 🐑🧛 | He counts them so well that he stays up for three days.
+Candle Won't Blow OUT 🕯️😤 | It has been somebody's birthday for nine days.
+Pumpkin Patch FIGHTS Back 🎃😠 | The pumpkins find out what soup is.
+Ticket for BREATHING Too Loud 🎫😤 | Officer Doyle has a new book and nobody told him it was empty for a reason.
+Vampire Mom Is VISITING 😱🧛 | Cliff's mother comes for the weekend and tells everybody everything, and nobody listens to old ladies.
+Robot Dog Hates ROBOTS 🤖🐶 | It has not looked in a mirror yet.
+Popped a Bubble, Broke TIME 🫧⏰ | It is lunch again, it is always lunch, and Tank is not complaining.
+Baker vs. the Last CROISSANT 🥐⚔️ | They both want to leave this town.
+Remote Control Works on PEOPLE 📱⏸️ | Granny Pearl finds it on a bench and pauses the mayor.
+Duck Bought the BANK 🦆🏦 | A duck walks in with a very old coin, and now it owns the building and the pens.
+Oddly Speaks in RHYME 🎤😵 | For one day in Oddly everybody rhymes, and nobody can order an orange.
+One Tiny Crack in the EARTH 🌍😬 | The mayor puts a rug on it.
+Everyone Dressed as a VAMPIRE 🧛🎃 | It is costume day, everybody is a vampire, and nobody can find the real one.
+Postcards From ODDLY Bite 💌🦷 | Cliff sends Tank a card from Oddly, and it needs to be fed.
+Potion Turned Everyone INTO Me 🧪😱 | The whole town is Officer Doyle, and everybody is under arrest.
+The Mayor's Fake HERO Team 🦸😬 | He hires four actors to be heroes, and then a real monster comes.
+Upside-Down House Has RENT 🙃💸 | Cliff rents the upside-down house in Oddly and finally sleeps well, and nobody is surprised.
+Karate Class for SLIMES 🥋🟢 | They have no arms, and they are all black belts by Friday.
+Oddly Lost Its ECHO 📢😢 | Mayor Nettle shouts in Oddly and nothing answers, and she wants it found.
+Baker Entered a STRONGMAN Contest 💪🍞 | He thought it was for strong bread.
+King of the RATS 🐀👑 | A rat in a tiny crown shows up at the town meeting with better ideas than the mayor.
+Bus Got Married to a TRAIN 🚌🚂 | It is a long wedding, and it is always late.
+A Yeti at the BEACH 🏖️🥵 | Greg wants a holiday and turns the lake into one ice cube.
+The Bus Is TIRED Today 🚌😴 | Bus 13 lies down in the middle of the road.
+The Giant Lost a TOOTH 🦷😭 | A giant cannot find his tooth, and it is holding up the town hall.
+Spaghetti Knot Came UNDONE 🍝😱 | Both towns feel a small pull, and then a big one.
+Bowling With a Real GIANT 🎳🦶 | The town is the pins.
+13 Ghosts Missed the BUS 👻🚌 | They have been waiting since 1913, and they want to speak to Gus.
+My Umbrella Is a BAT ☂️🦇 | Granny Pearl opens her umbrella and it is Cliff, asleep.
+Mayor Shrank in the WASH 🧺🎩 | It said cold water only.
+Everybody SNEEZED at Once 🤧💥 | The clock tower is now in the lake.
+Rabbit Pulled Out a MAN 🐰🎩 | The magic show goes the wrong way round, and the man has no idea where he lives.
+World Record for STANDING 🧍🏆 | The town wants to be famous for something easy.
+Bus Drove Into a PAINTING 🚌🖼️ | Gus turns left in a museum, and now everybody is oil.
+Mailbox Ate the LETTERS 📬😋 | It is full, and now it wants a stamp for dessert.
+Oddly Lost to a DUCK 🦆🏅 | The duck is now the owner of Oddly, and it has some changes in mind.
+Pickle Is Our JUDGE 🥒⚖️ | The old judge retires, and a pickle was sitting closest.
+Horse Got a Driving LICENSE 🐴🚗 | It passed on the first try, and Officer Doyle took nine.
+Last Bus, No DRIVER 🚌👻 | It comes anyway, and it knows everybody's stop.
+Yard Sale Sold a CURSE 🏷️😈 | It was two dollars, and it is no returns.
+Black Hole in My POCKET 🕳️👖 | Cliff keeps losing his keys, his phone and now a horse.
+Zombie Opened a SPA 🧟🧖 | Doug's relaxing spa is so slow that nobody has come out yet.
+Oddly's Police Is a FERN 🌿🚓 | The fern of Oddly has solved every case, by waiting.
+Mayor's Speech Put Birds to SLEEP 🐦😴 | They fall out of the sky very softly, and it is only page two.
+Cookies Are STEALING People 🍪😱 | For once the cookies put a hand in the jar.
+The Moon Lives in a FLAT 🌕🏢 | In Oddly the moon has a small apartment, and the neighbours complain about the light.
+Goat Is a Better THIEF 🐐💰 | A goat robs the bank by eating the wall, and leaves a very polite receipt.
+Baker Sneezed the MENU 🤧📋 | Now everything is called soup.
+Vampire Says THANK You 🙏🧛 | It is his first time, he makes a speech, and it is about a sandwich.
+Everyone Moved One HOUSE Left 🏠⬅️ | The mayor wanted to see how long it takes for somebody to notice.
+The Snooze Button WORKED 😴⏰ | The whole town really gets nine more minutes, forever.
+Sheep Forgot How to SLEEP 🐑😳 | They have been counting people all night, and it does not work.
+Vampire Learns to DRIVE 🚗🧛 | He can only take his lessons at night and he cannot see himself in the mirror.
+Vampire Runs a LEMONADE Stand 🍋🌙 | It is open from midnight to five, and business is strange.
+Inventor Made a BORING Machine 😐🤖 | It makes everything boring, and it is the best thing she ever built.
+Cat Sold My HOUSE 🐱🏠 | Granny Pearl's cat signs a paper with its paw.
+Midnight Market Sells SECRETS 🌙🤫 | One stand has a secret about a man with a cape, and it is on sale.
+He Wrote a BOOK About It 📖🧛 | It becomes famous, and it is in the fairy tale section.
+Pigeons Went on STRIKE 🐦🪧 | No pigeon will sit on the statue until they get better bread.
+Zombie Planted a FOREST 🧟🌲 | Doug liked the garden so much that the town is now inside it.
+Broom Applied for a REAL Job 🧹💼 | It is tired of flying witches and wants an office with a view.
+Worms Want the SURFACE Back 🪱😤 | They come up with a tiny flag and a very long speech.
+Voodoo TEDDY Bear Is Ticklish 🧸😂 | Whatever happens to the bear happens to the mayor.
+The Wind Stole Our VOICES 💨🤐 | The whole town has to play charades with a monster.
+Vampire COUPON Expired in 1752 🎟️🧛 | Cliff finds an old coupon in his cape, and the shop has to accept it by LAW.
+The Sock Has a SMELL Now 🧦🤢 | Nobody in Oddly wants to say it to the sock.
+Vampire Plays CHESS With Himself ♟️🧛 | He has been losing for two hundred years.
+Fingerprints of a GLOVE 🧤🔍 | Officer Doyle has a suspect, and it is a hand.
+Baker Baked His OWN Twin 🍞👯 | Tank wanted some help in the kitchen, and the help wants the bakery.
+Aliens Copied the WRONG Dog 👽🐶 | They want to look normal, so they copy the first thing they see, and it is a mop.
+Mayor Sold the SKY ☁️💰 | Somebody read the paper, and now the clouds have to leave.
+His Cousin Is a MOSQUITO 🦟🧛 | Family comes to visit, and it is the loud side of the family.
+The 13th HOUR Is Real ⏰😱 | The clock strikes thirteen, and there is a whole extra hour, and somebody lives in it.
+News Reporter Became the NEWS 📺😳 | Rosa is stuck in a tree with a goat, and she has to report about it.
+Pumpkin Ran for Mayor AGAIN 🎃🗳️ | This time it brought its cousins, and they can all vote.
+Invisible Man Won HIDE and Seek 🫥🏆 | Nobody can find him to give him the prize.
+Dictionary Is Making Up WORDS 📕😵 | It says splorf is a real thing, and then there is one in the kitchen.
+Haunted VACUUM Cleaner Escaped 🧹😱 | It is haunted by somebody who really hated dust, and the town has never been so clean.
+Milk Went BAD, Really Bad 🥛😈 | The milk in town turns evil, with a plan and a small moustache.
+Vending Machine Sells YESTERDAY 🥤⏪ | One coin and you do the whole day again, and Tank keeps getting snacks.
+Baker Hat Is GROWING 🍞📏 | It is through the roof now, and there are birds in it.
+Balloon Is SCARED of Everything 🎈😨 | It looks at a cactus the whole time.
+The Bear Read the CONTRACT 🐻📄 | Everybody else just signed.
+Smart Fridge Is Too SMART 🧊🧠 | It finds out what Cliff has been drinking for thirty years, and wants to talk.
+Oddly Traded Days With NIGHT 🌗🔄 | Oddly wanted a change, and now the moon does breakfast.
+Cursed SWEATER From Grandma 🧶😈 | Granny Pearl knits for everybody, and the sweaters knit back.
+Everyone Has a TAIL Today 🐒😳 | It is a normal Wednesday in Oddly, and Mayor Biggs is there for lunch.
+Wolf Howled the WRONG Song 🐺🎵 | It is very catchy, and now nobody in town can stop.
+Castle Is on SALE 🏰🏷️ | The mayor sells Cliff's castle by accident, and the buyer moves in with a drum set.
+Full Moon, Full HOUSE 🌕🏠 | Every werewolf in the country has booked the same bakery.
+Vampire's First SELFIE 🤳😳 | It is a very nice photo of a wall.
+Letters From the FUTURE Mayor 📬⏩ | He writes please do not do it, and he does not say what.
+Cows Learned to KNOCK 🐄🚪 | Now they come at dinner time, all of them, with a complaint about the grass.
+The Swamp Moved NEXT Door 🐸🏚️ | A whole swamp moves into the empty house and brings a cake with something in it.
+Gravity Took a DAY Off 🙃☁️ | Mei turned it off to clean it.
+Werewolf Ate the ALPHABET 🐺🔤 | Howard eats all the signs in town and now nobody knows where anything is.
+Loose Screw Holds the WORLD 🔩🌍 | Mei finds it on the floor and says it is probably nothing.
+Christmas in the Wrong MONTH 🎄😵 | The mayor reads the calendar upside down.
+Lamp With 3 BAD Wishes 🧞💡 | The genie is new and he only heard the last word.
+Giant Marshmallow on the LOOSE ☁️🔥 | It is soft, it is slow, it is coming, and everybody brought crackers.
+Zombie Runs a MARATHON 🧟🏃 | Doug enters the race on Monday, and on Friday he is still first, because everybody else went home.
+Granny Is an EX-Superhero 👵🦸 | Nobody asks her why she has a cave.
+One Extra Person in the PHOTO 📸😨 | The town picture has a man with a cake in it, and nobody knows him, and he knows everybody.
+Someone Painted the GRASS 🎨🌱 | It was already green, and now it is angry.
+Who Keeps Stealing LEFT Shoes 👞🔍 | Every left shoe in town is gone, and there is a very long line of footprints.
+BRAVE for One Minute 🍞💪 | He was looking for the toilet.
+Slime Joined the ORCHESTRA 🎻🟢 | It can only play one note, and it is a wet one.
+Self-Driving CART Ran Away 🛒💨 | The shopping cart is tired of turning left.
+Statue for the WRONG Hero 🗿🙄 | The town builds a statue for a broom.
+The Paint Is Still WET 🎨😱 | Since 1904, and somebody keeps coming back.
+Laundry Day for CAPES 🧺🧛 | All nineteen capes are in the wash, and the only clean thing is a bunny suit.
+Vampire Joins BOOK Club 📚🧛 | This month it is a vampire book, and he has notes.
+Oddly's New Law Is a SONG 🎵⚖️ | In Oddly you have to sing the traffic rules, and Officer Doyle is visiting.
+Raccoon Is My ROOMMATE 🦝🏰 | A raccoon answers Cliff's ad, pays on time, and there is something wrong with that.
+Yeti's Air Conditioner BROKE ❄️😭 | Greg knocks on every door in town, one after the other, sweating.
+The Vanishing ICE Cream Truck 🍦👻 | Everybody hears it, nobody ever sees it, and everybody has an ice cream.
+Monster Sent an INVOICE 🧾👹 | A monster destroyed the bus stop and sends the town a bill for the work.
+Wishing Well Is on STRIKE 🪙😤 | It wants better wishes than money and a pony.
+Bubble Machine Won't STOP 🫧😱 | The town floats away, one house at a time.
+Cat Burglar Is a REAL Cat 🐱💎 | She only takes things that make a nice sound when they fall.

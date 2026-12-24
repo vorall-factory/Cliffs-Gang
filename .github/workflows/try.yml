@@ -4,7 +4,7 @@ name: Try the writer
 on:
   workflow_dispatch:
     inputs:
-      story: {description: "Number of the story in the list, 2 to 524", required: true, default: "2"}
+      story: {description: "Number of the story in the list, 1 to 524", required: true, default: "2"}
 
 jobs:
   write:

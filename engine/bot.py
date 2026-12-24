@@ -84,7 +84,7 @@ def write_stories(memory: Memory, day: str, first: int, done: list[dict]) -> Non
     if first == 10:
         places = [10]
         today = next((d["story"] for d in done if d["day"] == day and d.get("story") is not None), None)
-        extra = k < len(stories.AGREED) and today is not None
+        extra = k < 2 * len(stories.AGREED) and today is not None
         story = stories.number(today if extra else k)
         if extra:
             story = {"n": story["n"], "title": story["title"], "star": story.get("star"), "who": story.get("who"), "bonus": True,

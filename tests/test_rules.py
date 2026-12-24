@@ -77,9 +77,11 @@ def test_the_bot_tells_the_agreed_stories():
         assert not titles.problems(s["title"]), s
         assert not writer.BANNED.search(s["title"] + " " + s["idea"]), s
     assert len({s["title"] for s in stories.IDEAS}) == 500
-    assert stories.number(24) == {"n": 25, **stories.IDEAS[0]}
+    assert [stories.number(k)["title"] for k in (0, 1, 2, 47, 48)] == [stories.AGREED[0]["title"], stories.IDEAS[0]["title"], stories.AGREED[1]["title"], stories.IDEAS[23]["title"], stories.IDEAS[24]["title"]]
+    assert len({stories.number(k)["title"] for k in range(524)}) == 524
+    assert not any("oddly" in s["idea"].lower() for s in stories.IDEAS[:12]), "not before he moves there"
     assert stories.number(524)["own"] and len(stories.number(524)["like"]) == 14
-    assert "THE STORY IS DECIDED" in writer._plan(stories.number(1), True)
+    assert "THE STORY IS DECIDED" in writer._plan(stories.number(2), True)
 
 
 def test_every_video_starts_in_this_town():

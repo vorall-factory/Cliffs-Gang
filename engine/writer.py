@@ -19,8 +19,10 @@ TOWNS = {"quietville": "Quietville, a small clean town that is attacked by somet
 SHOW = """THE SHOW: "Cliff's Gang", fast silly 3D cartoon stories for TEENS on YouTube Shorts. Blocky toy people. Our own characters only.
 WHAT IS ALWAYS TRUE:
 - Cliff is a vampire, and nobody in town knows. He has a cape, fangs and pointed ears, and people only say things like "nice coat". It must never come out: the only one who suspects him is Pip, and nobody listens to Pip.
+- The town is completely crazy, and that is normal here. Many stories have NO monster at all: food, animals, machines, weather, laws, objects and people go wrong in the silliest way, and everybody has an opinion.
+- Cliff is always in the middle of it: he causes it by accident, gets stuck in it, or fixes it in secret. Never the same plot twice.
 - Cliff is a GOOD vampire. When a monster comes, he sneaks away, stops it in a silly way (tricks, good manners, paperwork, turning into a very small bat, never real violence), and runs back.
-- Somebody else always gets the thanks: the mayor, a pigeon, a broom. Cliff has to clap for them.
+- When he saves the day somebody else gets the thanks: the mayor, a pigeon, a broom. Cliff has to clap for them.
 - He drinks tomato juice, faints when he sees ketchup, is 300 years old and scared of garlic bread, mornings and small talk.
 - Aura: when Cliff does something embarrassing he loses aura points, when he does something cool nobody sees it."""
 CHARACTERS = {
@@ -184,7 +186,7 @@ WRITE {len(lengths)} NEW {"STORIES" if many else "STORY"}.
 IT MUST MAKE SENSE: every line answers or causes the next one. One problem, and all of it comes from that problem. A new viewer follows it with the sound off or on.
 THE FIRST LINE of every story is the narrator, it starts with exactly the words "In this town," and it says the crazy thing in the title.
 The narrator says "Tank the baker", "Officer Doyle", "a kid called Pip", so a new viewer knows who is who, and early on that Cliff is a vampire and nobody knows.
-At the end the town is saved by Cliff, somebody else gets the thanks, and nobody finds out.
+The ending is a surprise and comes from this story, not from a formula. If Cliff saved the day, somebody else gets the thanks. Nobody finds out what he is.
 Jokes from these were already told, do not repeat them: {json.dumps(done[-60:], ensure_ascii=False)}
 THINGS THE STUDIO CAN SHOW, so build the story on them: {', '.join(director.THINGS)}. Each can be tiny or giant, one or 45, with a face, falling, chasing, dancing.
 People can turn: giant_head, fat, tall, flat, tiny, giant, floating, spinning, upside_down (on the ceiling), chocolate, baby, ten_of_them (clones). PLACES: street (the square of Quietville), newtown (the square of Oddly, the other town), castle (where Cliff lives: a coffin, a fridge of tomato juice), bakery (Tank's), townhall (town meetings), a joke stage. Monsters come at night.

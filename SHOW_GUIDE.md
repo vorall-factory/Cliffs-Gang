@@ -11,12 +11,13 @@ Cliff is a vampire and a good one. When monsters come to town he stops them, and
 - Cliff is the main character. Nobody in town knows he is a vampire, and it never comes out.
 - One day he leaves for another town. The old town has nobody to protect it, and the new town has its own crazy things.
 - The sillier the better. Viewers are teens.
+- **Not only monsters** (Dec 24, 2026): crazy and silly things of every kind happen in the town. After each big Cliff story comes one of those.
 - Big pictures. The words that are said are written on the picture.
 - Titles: 2 to 6 words, one or two in CAPITALS, one or two emojis at the end, no character names, no tags.
 - Description: one sentence about the story, then "SUBSCRIBE for +1000 AURA 🧛".
 - Cliff is a grown man, pale, with a black cape. The people around him are a mix, so every viewer finds somebody.
 - Running joke: "-500 AURA" on the screen when Cliff embarrasses himself.
-- The bot tells the 24 stories of `stories.yaml` in order, then the 500 ideas of `ideas.txt`, and only then its own, which must feel like those.
+- The bot tells the 24 stories of `stories.yaml` in order with one idea of `ideas.txt` after each, then the rest of the 500 ideas, and only then its own, which must feel like those.
 - Nothing is posted before Jimmy says start. After that the bot does everything by itself.
 
 ## The two towns
