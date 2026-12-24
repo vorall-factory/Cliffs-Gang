@@ -12,7 +12,7 @@ from . import director, gemini, titles
 from .show import CONFIG
 
 BEST = "gemini-flash-latest"
-WORDS_A_SECOND = 2.92                    # measured on the bot's own stories, pauses included
+WORDS_A_SECOND = 3.4                     # measured on the bot's own stories, pauses included
 
 TOWNS = {"quietville": "Quietville, a small clean town that is attacked by something every night. Its sign says 0 monsters.",
          "oddly": "Oddly, the town one bus ride away, where nothing is the right way up and nobody minds."}
@@ -274,7 +274,7 @@ def resize(story: dict, seconds: int, who: list[str], idea: str, used: list[str]
     goal = round((seconds - 4) * WORDS_A_SECOND)
     for _ in range(4):
         words = _words(story["beats"])
-        name = titles.problems(str(story.get("title") or "")) or (["it is already used, say what is new in this one"] if _bare(story["title"]) in map(_bare, used) else [])
+        name = titles.problems(str(story.get("title") or "")) or (["it is already used, say what is new in this one"] if any(_same(story["title"], u) for u in used) else [])
         if 0.86 * goal <= words <= 1.08 * goal and not name:
             break
         need = goal - words if words < 0.86 * goal else min(0, round(1.02 * goal) - words)
@@ -286,7 +286,7 @@ the same problem, and everybody answers each other. It goes in the middle, betwe
         elif need < 0:
             ask = f"It is {-need} words too long. Say which beats to cut: the least funny ones, never the first or the last, and what is left must still make sense."
         if name:
-            ask += f"\nThe title is wrong: {'; '.join(name)}. Write a new one: 2 to 6 words, one or two in CAPITALS, one or two emojis at the end, no character names. Taken: {', '.join(used)}."
+            ask += f"\nThe title is wrong: {'; '.join(name)}. Write a new one: 2 to 6 words, one or two in CAPITALS, one or two emojis at the end, no character names. Taken, and nothing that sounds like them: {', '.join(used)}."
         prompt = f"""{world(who)}
 
 {FUNNY}
@@ -306,13 +306,19 @@ Return JSON: {{"title": "...", "after": 9, "scene": [{{"who": "pearl", "say": ".
             cut = {c for c in out.get("cut") or [] if isinstance(c, int) and 0 < c < len(beats) - 1}
             beats = [b for i, b in enumerate(beats) if i not in cut]
         title = str(out.get("title") or "")
-        ok = name and not titles.problems(title) and _bare(title) not in map(_bare, used)
+        ok = name and not titles.problems(title) and not any(_same(title, u) for u in used)
         story = {**story, "beats": _clean(beats), "title": title if ok else story["title"]}
     return story
 
 
 def _bare(title: str) -> str:
     return re.sub(r"[^a-z0-9$]", "", str(title).lower())
+
+
+def _same(a: str, b: str) -> bool:
+    """Two titles a viewer would mix up: "Library Ate My LUNCH" and "The ELEVATOR Ate My LUNCH"."""
+    x, y = ({w for w in re.findall(r"[a-z0-9$]+", t.lower()) if w not in ("the", "a", "an", "my", "our", "is", "of", "in", "on", "to")} for t in (a, b))
+    return _bare(a) == _bare(b) or (len(x) > 1 and len(y) > 1 and len(x & y) / min(len(x), len(y)) >= 0.6)
 
 
 def picture(story: dict) -> dict:
@@ -398,7 +404,7 @@ def write(lengths: list[int], done: list[str], story: dict, tries: int = 3) -> l
             for s, sec in zip(stories, lengths):
                 said = {_bare(b["say"]) for r in ready for b in r["beats"] if b.get("say")}
                 s = {**s, "beats": [b for b in only(s["beats"], who, idea) if not b.get("say") or _bare(b["say"]) not in said]}      # no joke twice
-                ready.append(resize(s, sec, who, idea, [r["title"] for r in ready]))
+                ready.append(resize(s, sec, who, idea, [r["title"] for r in ready] + [d.split(": ")[0] for d in done[-40:]]))
             stories = ready
             if len({_bare(s["title"]) for s in stories}) < len(stories):
                 raise RuntimeError("two Shorts have the same title")

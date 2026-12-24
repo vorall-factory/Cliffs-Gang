@@ -63,7 +63,7 @@ def _list(x) -> list:
 def _stand(names: list[str], home: dict) -> dict[str, list[float]]:
     """Where everybody stands: the small ones in front, the tall ones behind, wide enough apart to see every face."""
     z, s = home["z"], home["side"]
-    if len(names) <= 3 and not (any(n in KIDS for n in names) and any(n in ADULTS for n in names)):
+    if len(names) <= 3:
         gap = 1.0 if any(n in ADULTS for n in names) else 0.84
         order = names if len(names) < 3 else [names[1], names[0], names[2]]       # the first one named is in the middle
         return {n: [round((i - (len(order) - 1) / 2) * gap, 2), z - (0 if n == names[0] else 0.12) * s] for i, n in enumerate(order)}

@@ -130,3 +130,8 @@ def test_the_room_changes_during_a_story():
     beats = [{"who": ("narrator", "tank", "pearl")[i % 3], "say": f"Line {i} about the book.", "shots": [{"place": "street", "people": ["pearl"]}]} for i in range(30)]
     _, shots = director.build({"title": "x", "star": "book", "places": ["street", "bakery"], "beats": beats})
     assert {"street", "bakery"} <= {s["place"] for s in shots}
+
+
+def test_titles_do_not_sound_the_same():
+    assert writer._same("LIBRARY Ate My LUNCH 🥪", "The ELEVATOR Ate My LUNCH 🌀") and writer._same("NEVER Press THIRTEEN 🛗", "NEVER Press Floor THIRTEEN 😱")
+    assert not writer._same("DICTIONARY Stole My LUNCH 🥪", "Library ATE Our Teacher 📖")
