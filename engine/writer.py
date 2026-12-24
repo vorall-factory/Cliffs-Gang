@@ -239,6 +239,7 @@ def tired(beats: list[dict]) -> list[dict]:
     out = []
     for i, b in enumerate(beats):
         for hit in re.findall(RUNNING.get(b.get("who"), r"(?!)"), str(b.get("say") or ""), re.I)[:1]:
+            hit = "bat" if "bat" in str(hit).lower() else hit
             key = b["who"] if b["who"] in ("pip", "pearl") else (b["who"], str(hit).lower()[:6])
             seen[key] = seen.get(key, 0) + 1
             if seen[key] > (2 if b["who"] == "doyle" else 1) and 0 < i < len(beats) - 1:
@@ -248,10 +249,10 @@ def tired(beats: list[dict]) -> list[dict]:
     return out
 
 
-STAR = {"turkey": "chicken", "goose": "duck", "bird": "pigeon", "owl": "pigeon", "parrot": "pigeon", "seagull": "pigeon", "penguin": "pigeon", "cat": "dog", "cow": "dog", "goat": "dog", "sheep": "dog", "horse": "dog", "bear": "dog", "wolf": "dog",
+STAR = {"goose": "duck", "bird": "pigeon", "owl": "pigeon", "parrot": "pigeon", "seagull": "pigeon", "penguin": "pigeon", "goat": "dog", "sheep": "dog", "horse": "dog", "bear": "dog", "wolf": "dog",
         "squirrel": "hamster", "rat": "hamster", "mouse": "hamster", "raccoon": "hamster", "rabbit": "hamster", "fridge": "vending", "refrigerator": "vending", "oven": "vending", "toaster": "robot", "machine": "robot", "bread": "sandwich", "toast": "sandwich",
         "octopus": "squid", "alien": "ufo", "rock": "statue", "bubble": "gum", "soup": "cauldron", "potion": "cauldron", "dragon": "monster", "giant": "monster", "troll": "monster", "candle": "cake", "cookie": "donut", "letter": "homework", "paper": "homework",
-        "ticket": "homework", "sun": "moon", "star": "moon", "car": "bus", "truck": "bus", "potato": "egg", "tree": "cactus", "camera": "tv", "house": "elevator", "door": "elevator", "lemonade": "vending", "spaghetti": "squid", "garlic bread": "garlic"}
+        "ticket": "homework", "sun": "moon", "star": "moon", "car": "bus", "truck": "bus", "rainbow": "cloud", "rain": "cloud", "wind": "cloud", "fog": "cloud", "weather": "cloud", "tree": "cactus", "camera": "tv", "house": "elevator", "door": "elevator", "lemonade": "vending", "spaghetti": "squid", "garlic bread": "garlic"}
 
 
 def star(story: dict) -> str:
@@ -340,7 +341,7 @@ Return JSON: {{"title": "...", "after": 9, "scene": [{{"who": "pearl", "say": ".
         if need > 0:
             spot = out.get("after") if isinstance(out.get("after"), int) else len(beats) // 2
             spot = max(1, min(len(beats) - 3, spot))
-            beats = beats[:spot + 1] + only(_clean(out.get("scene")), who, idea) + beats[spot + 1:]
+            beats = tired(beats[:spot + 1] + only(_clean(out.get("scene")), who, idea) + beats[spot + 1:])
         elif need < 0:
             cut = {c for c in out.get("cut") or [] if isinstance(c, int) and 0 < c < len(beats) - 1}
             beats = [b for i, b in enumerate(beats) if i not in cut]
