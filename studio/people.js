@@ -67,6 +67,24 @@ export const SILLY_EYES = {
     g.arc(f.lx * 40 + 3 * Math.sin(f.t * 47 + s), f.ly * 44 - 4 + 3 * Math.cos(f.t * 41), 15, 0, 7);
     g.fill();
   },
+  // thumbnails: the thing is awake, and it saw you
+  evil(g, s) {
+    g.shadowColor = "#ff2a1a";
+    g.shadowBlur = 38;
+    g.fillStyle = "#ffe23a";
+    g.beginPath();
+    g.moveTo(-s * 78, -20);
+    g.quadraticCurveTo(-s * 30, 62, s * 62, 34);
+    g.quadraticCurveTo(s * 98, 0, s * 84, -66);
+    g.closePath();
+    g.fill();
+    g.fill();
+    g.shadowBlur = 0;
+    g.fillStyle = "#c4100c";
+    g.beginPath();
+    g.ellipse(s * 14, 6, 12, 27, 0, 0, 7);
+    g.fill();
+  },
   dizzy(g, s, f) {
     g.rotate(f.t * 7 * s);
     g.lineWidth = 12;

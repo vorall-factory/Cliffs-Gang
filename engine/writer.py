@@ -161,8 +161,6 @@ def _plan(story: dict, many: bool) -> str:
         text += "\n" + "\n".join(f"STORY {i + 1} tells: {c}" for i, c in enumerate(story["chapters"]))
     else:
         text += f"\nWhat goes wrong: {story['idea']}" + ("\nSTORY 1 is how it starts, STORY 2 is how it gets out of hand, STORY 3 is how it ends." if many else "")
-    if story.get("bonus"):
-        text += "\nThe big story was already told today. This is ONE small extra joke story inside it, with something that was not in it, and it must make sense alone."
     return text + "\nAdd your own jokes and details, but every one of them comes from this idea."
 
 
@@ -203,7 +201,7 @@ Return JSON: {{"stories": [{{"title": "...", "idea": "the story in one sentence,
  {{"action": "a silent picture gag, one sentence"}} (3 to 6 of these in a story, never first, never two in a row),
  ...]}}]}}"""
     out = _ask(prompt)
-    if many and gemini.last_was_lite():                         # the light model loses the thread in a long answer: one Short at a time
+    if gemini.last_was_lite():                                  # the light model loses the thread in a long answer: scene by scene
         return _one_by_one(lengths, done, story, who)
     return _stories(out, len(lengths))
 
@@ -211,14 +209,58 @@ Return JSON: {{"stories": [{{"title": "...", "idea": "the story in one sentence,
 def _one_by_one(lengths: list[int], done: list[str], story: dict, who: list[str]) -> list[dict]:
     """OWNER RULE (Dec 23, 2026): when the best model's free room is used up, the light one goes on. It gets one Short at a
     time, with exactly what happens in it and how the one before ended, so it stays on the story."""
-    parts = story.get("chapters") or [f"How it starts: {story.get('idea', story.get('title', ''))}", "It gets completely out of hand, in two steps.", "How it is solved, in the silliest clever way, and one last joke."]
+    parts = [story.get("idea", "")] if len(lengths) == 1 and not story.get("chapters") else story.get("chapters") or [f"How it starts: {story.get('idea', story.get('title', ''))}", "It gets completely out of hand, in two steps.", "How it is solved, in the silliest clever way, and one last joke."]
     told: list[dict] = []
     for i, seconds in enumerate(lengths):
         before = f""" Before this, in the Short called "{told[-1]['title']}": {told[-1].get('idea', '')} It ended with: "{' '.join(b['say'] for b in told[-1]['beats'] if b.get('say'))[-260:]}" Say what happened in ONE funny sentence near the start, then go on.""" if told else ""
         end = " It ends on a cliffhanger." if i + 1 < len(lengths) else " It really ends here."
-        one = {**story, "chapters": [parts[i] + before + end]}
-        told += think([seconds], done, one, who, tuple(t["title"] for t in told))
+        if i + 1 < len(lengths):
+            end += " THIS COMES LATER, in another Short, so it does not happen yet and nobody mentions it: " + " ".join(parts[i + 1:len(lengths)])
+        used = [b["say"] for t in told for b in t["beats"][-4:] if b.get("say")]
+        told.append(_scenes(seconds, story, parts[i], before + end, who, used))
     return told
+
+
+def _scenes(seconds: int, story: dict, chapter: str, around: str, who: list[str], used: list[str]) -> dict:
+    """OWNER RULE (Dec 24, 2026): every Short stays on the topic he chose, from the first line to the last. So first the steps of
+    the story are planned, all of them from the topic, and then it is written two steps at a time."""
+    goal = round((seconds - 4) * WORDS_A_SECOND)
+    n = 2 if seconds < 120 else 4
+    plan = _ask(f"""{world(who)}
+
+{NEVER}
+
+Plan ONE short cartoon. TOPIC: "{story.get('title', '')}". IT TELLS EXACTLY THIS: {chapter}{around}
+Give {2 * n} steps. Everything above is in them, in that order, nothing left out. Every step is one clear thing we SEE happen, and it happens BECAUSE of the step before.
+Do not bring in any new creature, machine, food or place that is not in the topic. Make it bigger and sillier with what is already there: more of it, the wrong size, the wrong job, somebody taking it too seriously.
+The first step shows the crazy thing of THIS Short already happening (its beginning, not its end). If something grows or counts up, we see it go up step by step. The last step is the ending described above, with a last laugh that comes from an earlier step.
+Return JSON: {{"idea": "this Short in one sentence, for somebody who has not seen it", "star": "the ONE thing we see the most, from: {', '.join(director.THINGS)}", "star_many": true or false, "steps": ["...", ...]}}""", temperature=0.8, key="steps")
+    steps = [str(x) for x in plan.get("steps") or [] if x][:2 * n]
+    if len(steps) < n:
+        raise RuntimeError("the plan is not complete")
+    per, beats = len(steps) / n, []
+    for i in range(n):
+        now = steps[round(i * per):round((i + 1) * per)]
+        so_far = "\n".join(f"{b.get('who', '*')}: {b.get('say') or b.get('action')}" for b in beats)
+        out = _ask(f"""{world(who)}
+
+{FUNNY}
+
+{NEVER}
+
+One short cartoon about "{story.get('title', '')}", in {len(steps)} steps:
+{chr(10).join(f'{j + 1}. {x}' for j, x in enumerate(steps))}
+{'ALREADY WRITTEN:' + chr(10) + so_far if beats else 'The first line of all is the narrator, starts with exactly "In this town," and says the crazy thing. Early on we hear that Cliff is a vampire and nobody knows.'}
+WRITE NOW ONLY THIS{', it goes on right after the last line' if beats else ''}: {' THEN: '.join(now)}
+{goal // n - 5} to {goal // n + 12} spoken words. Everybody talks about what is happening right now, and every line answers the line before.
+All jokes come from THIS topic. No new creatures, machines or food, no lists of random things. A viewer must be able to say in one sentence what is going on.
+No joke or sentence from above again{', and none of these endings, they were used: ' + ' / '.join(used) if used else ''}. Nobody says "blocky", "toy", "cartoon" or "Short". {'This is the end: the last line is the best one.' if i == n - 1 else 'It is not the end yet.'}
+Return JSON: {{"beats": [{{"who": "narrator", "say": "one or two short sentences"}}, {{"action": "a silent picture gag, one sentence"}} (one at most), ...]}}""", temperature=0.9, key="beats")
+        new = _clean(out.get("beats"))
+        if len(new) < 3:
+            raise RuntimeError("a scene is missing")
+        beats += new
+    return {"title": str(story.get("title") or ""), "idea": str(plan.get("idea") or chapter), "star": str(plan.get("star") or ""), "star_many": plan.get("star_many") is True, "tells": chapter, "beats": beats}
 
 
 def _stories(out: dict, n: int) -> list[dict]:
@@ -314,7 +356,7 @@ def resize(story: dict, seconds: int, who: list[str], idea: str, used: list[str]
     goal = round((seconds - 4) * WORDS_A_SECOND)
     for _ in range(4):
         words = _words(story["beats"])
-        name = titles.problems(str(story.get("title") or "")) or (["it is already used, say what is new in this one"] if any(_same(story["title"], u) for u in used) else [])
+        name = [] if story.get("fixed") else titles.problems(str(story.get("title") or "")) or (["it is already used, say what is new in this one"] if not story.get("fixed") and any(_same(story["title"], u) for u in used) else [])
         if 0.86 * goal <= words <= 1.08 * goal and not name:
             break
         need = goal - words if words < 0.86 * goal else min(0, round(1.02 * goal) - words)
@@ -322,7 +364,7 @@ def resize(story: dict, seconds: int, who: list[str], idea: str, used: list[str]
         ask = ""
         if need > 0:
             ask = f"""It is {need} words too short. Write ONE new little scene of {max(3, min(14, need // 8))} beats that happen one right after the other: something sillier goes wrong because of
-the same problem, and everybody answers each other. It goes in the middle, between two beats where the talk changes anyway. Say after which beat (1 to {len(numbered) - 3}). No repeated jokes."""
+the same problem, and everybody answers each other. It must be about "{story.get('tells') or story.get('idea') or story['title']}": only what is already in the story, no new creature, machine, food or place. It goes in the middle, between two beats where the talk changes anyway. Say after which beat (1 to {len(numbered) - 3}). No repeated jokes."""
         elif need < 0:
             ask = f"It is {-need} words too long. Say which beats to cut: the least funny ones, never the first or the last, and what is left must still make sense."
         if name:
@@ -418,7 +460,7 @@ def problems(story: dict, seconds: int) -> list[str]:
     words = _words(story["beats"])
     goal = (seconds - 4) * WORDS_A_SECOND
     said = " ".join([story.get("title", "")] + [b.get("say") or b.get("action") or "" for b in story["beats"]])
-    bad = titles.problems(str(story.get("title") or ""))
+    bad = [] if story.get("fixed") else titles.problems(str(story.get("title") or ""))
     if not 0.72 * goal <= words <= 1.1 * goal:
         bad.append(f"{words} words, it needs about {goal:.0f}")
     if m := BANNED.search(said):
@@ -440,6 +482,9 @@ def write(lengths: list[int], done: list[str], story: dict, tries: int = 3) -> l
             if story.get("star"):
                 stories = [s | {"star": story["star"], "star_many": story.get("many", False)} for s in stories]
             stories = [s | {"places": story.get("places", []), "star": star(s)} for s in stories]
+            # OWNER RULE (Dec 24, 2026): the titles are his topics. The first Short has the topic itself, the others the titles in stories.yaml
+            named = [] if story.get("own") else story.get("titles") or [story["title"]]
+            stories = [s | {"title": named[i], "fixed": True} if i < len(named) else s for i, s in enumerate(stories)]
             ready: list[dict] = []
             for s, sec in zip(stories, lengths):
                 said = {_bare(b["say"]) for r in ready for b in r["beats"] if b.get("say")}

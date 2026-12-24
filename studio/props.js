@@ -604,7 +604,27 @@ function draw(f, eyes, t, talk) {
   g.lineWidth = 11;
   g.lineCap = "round";
   g.beginPath();
-  if (talk > 0.08) g.ellipse(180, 208, 40, 8 + 36 * talk, 0, 0, 7), g.fill();
+  if (eyes == "evil") {
+    // a wide mouth full of teeth
+    g.fillStyle = "#3a0710";
+    g.moveTo(62, 166);
+    g.quadraticCurveTo(180, 200, 298, 166);
+    g.quadraticCurveTo(262, 254, 180, 254);
+    g.quadraticCurveTo(98, 254, 62, 166);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#fff6dc";
+    for (let i = 0; i < 7; i++) {
+      const x = 88 + i * 30.6,
+        y = 173 + 11 * Math.sin((i / 6) * Math.PI);
+      g.beginPath();
+      g.moveTo(x - 13, y);
+      g.lineTo(x + 13, y);
+      g.lineTo(x, y + 32);
+      g.fill();
+    }
+    g.beginPath();
+  } else if (talk > 0.08) g.ellipse(180, 208, 40, 8 + 36 * talk, 0, 0, 7), g.fill();
   else g.arc(180, 176, 42, 0.35, Math.PI - 0.35);
   g.stroke();
   map.needsUpdate = true;

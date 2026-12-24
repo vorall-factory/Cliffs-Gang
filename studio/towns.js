@@ -36,7 +36,10 @@ function sky(p, top, low) {
       g.fillStyle = q;
       g.fillRect(0, 0, 1024, 1024);
       g.fillStyle = "#fff3b0";
-      for (let i = 0; i < 130; i++) g.fillRect(rnd(i) * 1024, 180 + rnd(i * 7) * 560, 3 + 4 * rnd(i * 3), 3 + 4 * rnd(i * 3));
+      for (let i = 0; i < 130; i++) g.fillRect(rnd(i) * 1024, 180 + rnd(i * 7) * 560, 2 + 2 * rnd(i * 3), 3 + 4 * rnd(i * 3));
+      g.translate(560, 560);
+      g.scale(60 / 110, 1);      // the sky is wider than it is high: this keeps the moon round
+      g.translate(-560, -560);
       g.beginPath();
       g.arc(560, 560, 62, 0, 7);
       g.fillStyle = "#ffeec2";

@@ -211,6 +211,23 @@ class YouTube:
                 return {"id": v["id"], "title": v["snippet"]["title"]}
         return None
 
+    def thumbnail(self, video_id: str, file: str) -> bool:
+        """The Short's thumbnail. YouTube takes it only once it has finished working on the video: False = try again later."""
+        r = self.svc.videos().list(part="status", id=video_id).execute(num_retries=3).get("items") or []
+        if not r or r[0]["status"].get("uploadStatus") != "processed":
+            return False
+        self.svc.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(file, mimetype="image/jpeg")).execute(num_retries=2)
+        return True
+
+    def rename(self, video_id: str, title: str) -> None:
+        """A new title for a video that is not public yet."""
+        r = self.svc.videos().list(part="snippet,status", id=video_id).execute(num_retries=3).get("items") or []
+        if not r or r[0]["status"].get("privacyStatus") != "private":
+            return
+        s = r[0]["snippet"]
+        keep = {k: s[k] for k in ("description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage") if k in s}
+        self.svc.videos().update(part="snippet", body={"id": video_id, "snippet": keep | {"title": title}}).execute(num_retries=3)
+
     def move(self, video_id: str, publish_at_iso: str) -> None:
         """A new time for a video that is not public yet."""
         now = self.status(video_id)

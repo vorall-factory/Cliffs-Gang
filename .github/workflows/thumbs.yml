@@ -1,0 +1,25 @@
+name: Make missing thumbnails
+
+# Only by hand: the scary thumbnails of Shorts that are already on YouTube and not public yet.
+on:
+  workflow_dispatch:
+
+jobs:
+  thumbs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: "1"
+      GITHUB_TOKEN: ${{ github.token }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm}
+      - run: pip install -q -r requirements.txt requests && npm ci --omit=dev && python -m playwright install chromium-headless-shell
+      - run: python -m engine.bot thumbs

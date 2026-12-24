@@ -28,6 +28,7 @@ NY = ZoneInfo(CONFIG["timezone"])
 AHEAD = dt.timedelta(hours=CONFIG["posting"]["hours_ahead"])
 NO_ROOM = dt.timedelta(minutes=55)                # YouTube said "no more uploads today": it is asked again after this long
 TOO_LATE = dt.timedelta(minutes=20)              # a video needs this long on YouTube before it goes public
+WRITTEN = 2                                      # how the bot writes now. A story written the old way and not made yet is written again
 API = "https://api.github.com/repos/" + os.environ.get("GITHUB_REPOSITORY", "")
 
 
@@ -80,29 +81,29 @@ def working() -> list[str]:
 
 def write_stories(memory: Memory, day: str, first: int, done: list[dict]) -> None:
     """The next story of the list, told in Shorts first, first + 1 and first + 2 of that day. Number 10 is one Short alone:
-    a small extra from the day's first story, and once the 24 agreed stories are told, an idea of its own."""
-    k = memory.read("next.json") or 0
+    one of the owner's 500 ideas, taken from the end of that list. A story that was already chosen for these places stays the same."""
+    again = [d for d in done if d["day"] == day and d["place"] in ([10] if first == 10 else range(first, first + 3))]
+    rest = [d for d in done if d not in again]
+    taken = memory.read("extras.json") or 0
+    k = again[0]["story"] if again and first != 10 else memory.read("next.json") or 0
     if first == 10:
         places = [10]
-        today = next((d["story"] for d in done if d["day"] == day and d.get("story") is not None), None)
-        extra = k < 2 * len(stories.AGREED) and today is not None
-        story = stories.number(today if extra else k)
-        if extra:
-            story = {"n": story["n"], "title": story["title"], "star": story.get("star"), "who": story.get("who"), "bonus": True,
-                     "idea": " ".join(story.get("chapters") or story["ideas"])}
+        k = stories.COUNT - 1 - taken
+        story = stories.number(k)
     else:
-        places, extra, story = [first, first + 1, first + 2], False, stories.number(k)
+        places, story = [first, first + 1, first + 2], stories.number(k, taken)
     lengths = [short_lengths(dt.datetime.strptime(day, "%y%m%d").date())[p - 1] for p in places]
     if story.get("made"):
         found = [{"title": t, "idea": i, "made": m} for t, i, m in zip(story["titles"], story["ideas"], story["made"])]
     else:
-        found = writer.write(lengths, [d["title"] + ": " + d.get("idea", "") for d in done], story)
+        found = writer.write(lengths, [d["title"] + ": " + d.get("idea", "") for d in rest], story)
+    done[:] = rest
     for p, seconds, one in zip(places, lengths, found):
-        memory.write(f"story_{day}_{p:02d}.json", one | {"day": day, "place": p, "seconds": seconds})
-        done.append({"title": one["title"], "idea": one.get("idea", ""), "day": day, "place": p, "story": today if extra else k})
+        memory.write(f"story_{day}_{p:02d}.json", one | {"written": WRITTEN, "day": day, "place": p, "seconds": seconds})
+        done.append({"title": one["title"], "idea": one.get("idea", ""), "day": day, "place": p, "story": k})
     memory.write("told.json", done[-400:])
-    if not extra:
-        memory.write("next.json", k + 1)
+    if not again:
+        memory.write("extras.json" if first == 10 else "next.json", taken + 1 if first == 10 else k + 1)
     print(f"[bot] story {story['n']} is written: {story.get('title', 'its own idea')}", flush=True)
 
 
@@ -133,7 +134,7 @@ def full(memory: Memory) -> bool:
 
 def upload(memory: Memory, day: str, place: int, at: dt.datetime, story: dict, file: str, seconds: int) -> None:
     at = max(at, now() + TOO_LATE)                                 # late: it goes out as soon as it can
-    if bad := titles.problems(story["title"]):
+    if bad := [] if story.get("fixed") else titles.problems(story["title"]):
         raise SystemExit(f"[bot] the title breaks the rules: {bad}")
     yt = google_io.YouTube("YT_REFRESH_TOKEN")
     there = yt.video_at(at, 4)
@@ -154,6 +155,58 @@ def move(memory: Memory, file: str, at: dt.datetime) -> None:
         print(f"[bot] moved: \"{done['title']}\" now goes public {at:%a %b %d %I:%M %p}")
 
 
+def name_it(memory: Memory, day: str, place: int, at: dt.datetime, told: list[dict]) -> None:
+    """OWNER RULE: the title is his topic. A Short that waits on YouTube with another title gets the right one."""
+    n = next((d.get("story") for d in told if d["day"] == day and d["place"] == place), None)
+    if n is None or place == 10 or not stories.number(n).get("titles"):
+        return
+    title, file = stories.number(n)["titles"][(place - 1) % 3], f"done_{day}_{place:02d}.json"
+    done = memory.read(file) or {}
+    if done.get("video") and done.get("title") != title:
+        google_io.YouTube("YT_REFRESH_TOKEN").rename(done["video"], title)
+        memory.write(file, done | {"title": title})
+        print(f"[bot] new title: \"{done['title']}\" is now \"{title}\"")
+
+
+def thumbnail(memory: Memory, day: str, place: int) -> None:
+    """The scariest moment of the Short (engine/thumb.py) becomes its thumbnail, as soon as YouTube is ready for it."""
+    file, picture = f"done_{day}_{place:02d}.json", f"thumb_{day}_{place:02d}.jpg"
+    if picture not in memory.names or (done := memory.read(file) or {}).get("thumb") or not done.get("video"):
+        return
+    try:
+        memory.drive.download(next(f for f in memory.drive.list_files(memory.folder) if f["name"] == picture)["id"], out("thumb.jpg"))
+        if google_io.YouTube("YT_REFRESH_TOKEN").thumbnail(done["video"], out("thumb.jpg")):
+            memory.write(file, done | {"thumb": "set"})
+            print(f"[bot] {day} {place:02d} has its thumbnail")
+    except Exception as e:                                          # a thumbnail never stops the channel
+        tries = done.get("thumb_tries", 0) + 1
+        memory.write(file, done | {"thumb_tries": tries} | ({"thumb": "refused"} if tries >= 5 else {}))
+        print(f"[bot] {day} {place:02d}: YouTube did not take the thumbnail ({str(e)[:200]})")
+
+
+def thumbs() -> int:
+    """Makes the thumbnails that are missing, for the Shorts that are not public yet."""
+    from . import thumb
+    memory = Memory()
+    for day, place, _, _ in slots(now(), now() + AHEAD):
+        name = f"{day}_{place:02d}"
+        story = memory.read(f"story_{name}.json") or {}
+        if f"done_{name}.json" in memory.names and f"thumb_{name}.jpg" not in memory.names and story.get("beats"):
+            memory.drive.upload_file(memory.folder, thumb.make(story, out("thumb.jpg")), f"thumb_{name}.jpg", "image/jpeg")
+            print(f"[thumb] {name} is made")
+    return 0
+
+
+def old(memory: Memory, day: str, place: int, busy: list[str]) -> bool:
+    """Was this one written the old way, and is none of its story made yet?"""
+    first = 10 if place == 10 else place - (place - 1) % 3
+    group = [10] if first == 10 else [first, first + 1, first + 2]
+    if any(f"done_{day}_{p:02d}.json" in memory.names or any(b.endswith(f" {day} {p}") for b in busy) for p in group):
+        return False
+    story = memory.read(f"story_{day}_{place:02d}.json") or {}
+    return not story.get("made") and story.get("written") != WRITTEN
+
+
 def plan() -> int:
     memory = Memory()
     done = memory.read("told.json") or []
@@ -166,10 +219,12 @@ def plan() -> int:
         name = f"{day} {place:02d}"
         if f"done_{day}_{place:02d}.json" in memory.names:
             move(memory, f"done_{day}_{place:02d}.json", at)
+            name_it(memory, day, place, at, done)
+            thumbnail(memory, day, place)
             continue
         if any(b.endswith(f" {day} {place}") for b in busy):       # GitHub calls it "Short 261225 6"
             continue
-        if f"story_{day}_{place:02d}.json" not in memory.names:
+        if f"story_{day}_{place:02d}.json" not in memory.names or at - now() > dt.timedelta(hours=2) and old(memory, day, place, busy):
             if at - now() < dt.timedelta(minutes=75):              # no time left to write and draw it
                 continue
             if now() - started > dt.timedelta(minutes=60):          # enough for this hour, the next run goes on
@@ -236,11 +291,16 @@ def finish(day: str, place: int) -> int:
         print("[review] PROBLEM:", b)
     if any(w in b for b in bad for w in ("damaged", "no sound", "is not", "too long", "black", "stretched")):
         raise SystemExit("[bot] this video is not good enough to post")
+    picture = out(f"{day}_short_{place}_thumb.jpg")
     if story.get("sample") or not CONFIG["posting"]["active"]:
         review.save(file, f"New - {story['title']}.mp4")
+        if os.path.exists(picture):
+            review.save(picture, f"New - {story['title']} - thumbnail.jpg")
         return 0
     at = next(a for d, p, a, _ in slots(dt.datetime.strptime(day, "%y%m%d").replace(tzinfo=NY), dt.datetime.strptime(day, "%y%m%d").replace(tzinfo=NY) + dt.timedelta(days=1)) if (d, p) == (day, place))
     memory, seconds = Memory(), round(lines[-1]["end"] + 2.6)
+    if os.path.exists(picture):
+        memory.drive.upload_file(memory.folder, picture, f"thumb_{day}_{place:02d}.jpg", "image/jpeg")
     try:
         upload(memory, day, place, at, story, file, seconds)
     except google_io.NoRoom:
@@ -289,5 +349,5 @@ def watch() -> int:
 
 if __name__ == "__main__":
     what, *more = sys.argv[1:]
-    raise SystemExit({"plan": plan, "watch": watch, "fetch": lambda: fetch(more[0], int(more[1])), "finish": lambda: finish(more[0], int(more[1])),
+    raise SystemExit({"plan": plan, "watch": watch, "thumbs": thumbs, "fetch": lambda: fetch(more[0], int(more[1])), "finish": lambda: finish(more[0], int(more[1])),
                       "try": lambda: attempt(more[0]), "sample": lambda: sample(more[0])}[what]())

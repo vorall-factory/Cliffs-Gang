@@ -20,8 +20,11 @@ IDEAS = [dict(zip(("title", "idea"), line.strip().split(" | ", 1))) for line in 
 LIST = [x for pair in zip(AGREED, IDEAS) for x in pair] + IDEAS[len(AGREED):]
 
 
-def number(k: int) -> dict:
-    """Story number k of the whole show, counted from 0."""
-    if k < len(LIST):
+COUNT = len(LIST)
+
+
+def number(k: int, taken: int = 0) -> dict:
+    """Story number k of the whole show, counted from 0. taken = how many of the last ideas were already told as Short 10."""
+    if k < COUNT - taken:
         return {**LIST[k], "n": k + 1}
     return {"n": k + 1, "own": True, "like": random.sample([f"{s['title']}: {s.get('idea') or s['chapters'][0]}" for s in LIST], 14)}

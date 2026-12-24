@@ -41,6 +41,8 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
         run: python -m engine.bot ${{ inputs.day == 'sample' && format('sample {0}', inputs.place) || format('fetch {0} {1}', inputs.day, inputs.place) }}
+      - name: The thumbnail, the scariest moment
+        run: python -m engine.thumb $WHAT || echo "no thumbnail this time"
       - run: python -m engine.story $TAG --voices
       - run: mkdir -p out/episodes && cp -r episodes/[29]* out/episodes/
       - uses: actions/upload-artifact@v4

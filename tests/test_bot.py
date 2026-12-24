@@ -24,6 +24,7 @@ class YouTube:
     def upload(self, file, meta, when, **k):
         POSTED.append({"id": f"v{len(POSTED)}", "title": meta["title"], "at": dt.datetime.fromisoformat(when.replace("Z", "+00:00"))})
         return POSTED[-1]["id"]
+    def rename(self, vid, title): next(v for v in POSTED if v["id"] == vid)["title"] = title
     def move(self, vid, when): next(v for v in POSTED if v["id"] == vid)["at"] = dt.datetime.fromisoformat(when.replace("Z", "+00:00"))
 
 
@@ -52,7 +53,7 @@ def pretend(monkeypatch):
 def test_a_day_is_written_and_started(pretend):
     bot.plan()
     assert STARTED == [("261225", p) for p in range(1, 4)], "3 at a time"
-    assert [(len(n), w["n"]) for n, w in pretend] == [(3, 1), (3, 2), (3, 3), (1, 1)] and pretend[3][1]["bonus"], "three stories of the list, then a small extra"
+    assert [(len(n), w["n"]) for n, w in pretend] == [(3, 1), (3, 2), (3, 3), (1, bot.stories.COUNT)], "three stories of the list, then one of the 500 ideas"
     assert json.loads(FILES["next.json"]) == 3
     FILES.update({f"done_261225_{p:02d}.json": "{}" for p in range(1, 8)})
     STARTED.clear()
@@ -63,7 +64,7 @@ def test_a_day_is_written_and_started(pretend):
 def test_after_the_24_come_the_ideas(pretend):
     FILES["next.json"] = "48"
     bot.plan()
-    assert [w["n"] for _, w in pretend] == [49, 50, 51, 52] and pretend[0][1]["title"] == bot.stories.IDEAS[24]["title"]
+    assert [w["n"] for _, w in pretend] == [49, 50, 51, bot.stories.COUNT] and pretend[0][1]["title"] == bot.stories.IDEAS[24]["title"]
 
 
 def test_nothing_happens_while_posting_is_off(monkeypatch):
@@ -157,3 +158,51 @@ def test_youtube_takes_no_more_today(monkeypatch):
     assert done["seconds"] == 163 and len(POSTED) == 1 and gone == ["video"]
     bot.plan()
     assert len(POSTED) == 1
+
+
+def test_titles_are_his_topics():
+    """A Short that waits on YouTube with an invented title gets the title of its topic."""
+    memory = bot.Memory()
+    n = next(i for i in range(9) if bot.stories.number(i).get("titles") and not bot.stories.number(i).get("made")) if any(bot.stories.number(i).get("titles") and not bot.stories.number(i).get("made") for i in range(9)) else None
+    if n is None:
+        return
+    at = dt.datetime(2026, 12, 25, 11, 30, tzinfo=bot.NY)
+    bot.upload(memory, "261225", 2, at, {"title": "SOFA Stole My Lunch 🛋️😱", "idea": "x"}, "a.mp4", 95)
+    bot.name_it(memory, "261225", 2, at, [{"day": "261225", "place": 2, "story": n}])
+    assert POSTED[0]["title"] == bot.stories.number(n)["titles"][1]
+
+
+def test_old_stories_are_written_again(pretend):
+    """Written the old way and not made yet: written again, the same story, and the next one is not skipped."""
+    FILES["next.json"] = "5"
+    FILES["told.json"] = json.dumps([{"title": "x", "idea": "y", "day": "261225", "place": p, "story": 4} for p in (1, 2, 3)])
+    FILES.update({f"story_261225_{p:02d}.json": json.dumps({"title": "x", "beats": []}) for p in (1, 2, 3)})
+    bot.plan()
+    assert pretend[0][1]["title"] == bot.stories.number(4)["title"] and pretend[1][1]["title"] == bot.stories.number(5)["title"]
+    assert json.loads(FILES["next.json"]) == 7
+    before = len(pretend)
+    bot.plan()
+    assert len(pretend) == before
+
+
+def test_the_thumbnail_is_scary_and_not_the_hero():
+    from engine import director, thumb
+    hero, other = director.PEOPLE[0], next(p for p in director.PEOPLE[1:] if p not in thumb.MONSTERS)
+    place = next(iter(director.PLACES))
+    calm = director.shot({"place": place, "people": [{"name": hero, "face": "scream"}]}, hero, 0, place)
+    scary = director.shot({"place": place, "people": [{"name": hero, "face": "calm"}, {"name": other, "face": "scream"}], "things": [{"thing": "monster", "size": "giant"}]}, hero, 1, place)
+    best = thumb.scariest([calm, scary], {"title": "x", "beats": []})
+    assert hero not in best["who"] and other in best["who"] and best["props"][0]["face"] == "evil"
+
+
+def test_the_thumbnail_waits_for_youtube(monkeypatch):
+    ready = [False]
+    monkeypatch.setattr(YouTube, "thumbnail", lambda s, v, f: ready[0], raising=False)
+    memory = bot.Memory()
+    memory.write("done_261225_04.json", {"title": "x", "video": "v1"})
+    memory.write("thumb_261225_04.jpg", {})
+    bot.thumbnail(memory, "261225", 4)
+    assert "thumb" not in json.loads(FILES["done_261225_04.json"])
+    ready[0] = True
+    bot.thumbnail(memory, "261225", 4)
+    assert json.loads(FILES["done_261225_04.json"])["thumb"] == "set"

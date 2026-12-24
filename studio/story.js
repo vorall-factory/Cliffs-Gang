@@ -403,6 +403,17 @@ function shoot(s, t, planning) {
   }
   sc.fog = open && X0[where] >= 500 ? haze : null;
   haze.color.setHex(dark ? 0x2c2266 : where == "newtown" ? 0xf0b8d0 : 0xbfe2fb);
+  if (s.scary) {
+    // the thumbnail: a red light from below, and the dark behind
+    gold.color.setHex(0xff3a1c);
+    gold.distance = 9;
+    gold.position.set(x0 + 0.5, 0.35, (Object.values(s.who || {})[0]?.at?.[1] ?? 0) + side * 0.95);
+    gold.intensity = 4.5;
+    fr.intensity = 4.5;
+    hemi.intensity = 0.4;
+    sun.intensity = 0.5;
+    sc.environmentIntensity = 0.05;
+  }
   skyM.color.setScalar(1 - 0.9 * dark);
   p2.yardSky.color.setRGB(1 - 0.86 * dark, 1 - 0.84 * dark, 1 - 0.62 * dark);
   p2.stars.visible = dark > 0.5;
@@ -635,7 +646,7 @@ window.draw = (t) => {
       g.fill();
     }
   }
-  captions(t, y);
+  if (!window.QUIET) captions(t, y);
   return out.toDataURL("image/jpeg", 0.93);
 };
 window.ready = document.fonts

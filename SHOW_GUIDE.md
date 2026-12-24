@@ -47,3 +47,9 @@ Cliff is a vampire and a good one. When monsters come to town he stops them, and
 - Light comes from one side. Everything has a dark side and a shadow on the ground.
 - Streets have houses near, further away and far off, on both sides, and real block clouds.
 - Everybody has a real nose that sticks out.
+
+## Topics, titles and thumbnails (Jimmy, Dec 24, 2026)
+- The bot follows the topics he chose, from the first line to the last. Nothing random is added to fill the time.
+- Titles are his topics.
+- The tenth Short of the day is one of his 500 ideas.
+- The thumbnail is the SCARIEST moment of the story, in the dark, with somebody terrified in it. Not the main character every time (`engine/thumb.py`).
