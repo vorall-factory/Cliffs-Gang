@@ -228,6 +228,13 @@ class YouTube:
         keep = {k: s[k] for k in ("description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage") if k in s}
         self.svc.videos().update(part="snippet", body={"id": video_id, "snippet": keep | {"title": title}}).execute(num_retries=3)
 
+    def hide(self, video_id: str) -> None:
+        """A better version takes its place: this one stays on the channel, private, and never goes public by itself."""
+        now = self.status(video_id)
+        if now:
+            keep = {k: now[k] for k in ("selfDeclaredMadeForKids", "containsSyntheticMedia", "embeddable", "license", "publicStatsViewable") if k in now}
+            self.svc.videos().update(part="status", body={"id": video_id, "status": keep | {"privacyStatus": "private"}}).execute(num_retries=3)
+
     def move(self, video_id: str, publish_at_iso: str) -> None:
         """A new time for a video that is not public yet."""
         now = self.status(video_id)

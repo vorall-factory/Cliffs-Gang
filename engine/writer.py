@@ -5,11 +5,12 @@ OWNER RULES: silly first, viewers are teens, no crushes for the kids, no other c
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
 
 from . import director, gemini, titles
-from .show import CONFIG
+from .show import CONFIG, path
 
 BEST = "gemini-flash-latest"
 WORDS_A_SECOND = 3.4                     # measured on the bot's own stories, pauses included
@@ -481,7 +482,7 @@ things (0 to 2 kinds): thing: {', '.join(director.THINGS)} | count 1 to 45 | siz
 size of the picture: {', '.join(director.SIZES)} (mostly close and face: big silly faces are the show)
 sound: {', '.join(director.SOUNDS)}
 special: lines (shock), shake, flash, storm. text: a big funny word on the screen, 12 letters at most, only 4 or 5 times in the whole story. When Cliff embarrasses himself it is "-500 AURA", when he is secretly cool "+100 AURA" (another number every time).
-The story is about: {story.get("star")}. Show it in almost every picture of a place where it is.
+The story is about: {story.get("star")}. Show it in almost every picture of a place where it is, but only from the moment the story says it is there: never before. Things that the line does not talk about are not in the picture.
 RULES: whoever is talking is in the first picture of their line. The same people stay in the same place until the story moves. Change the face with every picture.
 Reactions are funny: after a crazy line, cut to somebody's face: flat, blank, huge.
 Return JSON: {{"beats": [{{"n": 0, "shots": [{{"place": "street", "people": [{{"name": "mayor", "face": "scream", "do": "run"}}],
@@ -517,9 +518,24 @@ def problems(story: dict, seconds: int) -> list[str]:
     return bad
 
 
+def by_hand(n: int, chapter: int) -> dict | None:
+    """A Short whose words are already written (scripts/001_3.txt = story 1, Short 3). Google only chooses its pictures."""
+    file = path("scripts", f"{n:03d}_{chapter}.txt")
+    if not os.path.exists(file):
+        return None
+    rows = [r.strip().split(": ", 1) for r in open(file, encoding="utf-8") if r.strip()]
+    top = dict(rows[:4])
+    kind, who, face, thing = top["thumb"].split()
+    return {"title": top["title"], "idea": top["idea"], "tells": top["idea"], "star": top["star"], "star_many": False, "fixed": True, "hand": True, "thumb": kind, "thumb_who": who,
+            "thumb_face": face, "thing_face": thing, "beats": [{"who": a, "say": b} for a, b in rows[4:]]}
+
+
 def write(lengths: list[int], done: list[str], story: dict, tries: int = 3) -> list[dict]:
     """Finished stories that passed every check: {"title", "idea", "star", "beats" with their pictures}."""
     why = []
+    hand = [by_hand(story["n"], i + 1) for i in range(len(lengths))] if story.get("n") else []
+    if hand and all(hand):
+        return [picture(s) for s in hand]
     for n in range(tries):
         try:
             who, idea = cast(story), json.dumps(story, ensure_ascii=False)

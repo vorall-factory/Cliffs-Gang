@@ -1,0 +1,29 @@
+name: Make Shorts again
+
+# Makes Shorts of one day again, from the words in scripts/. They take the place of the ones that wait on YouTube.
+on:
+  workflow_dispatch:
+    inputs:
+      day: {description: "The day, YYMMDD", required: true}
+      places: {description: "Which ones, like 4,6", required: true}
+
+jobs:
+  redo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: {actions: write, contents: read}
+    env:
+      PYTHONUNBUFFERED: "1"
+      GITHUB_TOKEN: ${{ github.token }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+      GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt requests
+      - run: python -m engine.bot redo ${{ inputs.day }} ${{ inputs.places }}

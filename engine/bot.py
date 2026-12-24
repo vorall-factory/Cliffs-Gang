@@ -143,6 +143,9 @@ def upload(memory: Memory, day: str, place: int, at: dt.datetime, story: dict, f
     if bad := [] if story.get("fixed") else titles.problems(story["title"]):
         raise SystemExit(f"[bot] the title breaks the rules: {bad}")
     yt = google_io.YouTube("YT_REFRESH_TOKEN")
+    if story.get("instead"):
+        yt.hide(story["instead"])
+        print("[bot] the version from before is hidden")
     there = yt.video_at(at, 4)
     if there and there["title"] != story["title"]:                  # another Short is already at that minute
         there = None
@@ -265,6 +268,22 @@ def plan() -> int:
     return 0
 
 
+def redo(day: str, places: list[int]) -> int:
+    """Makes Shorts again from the words in scripts/. The version that waits on YouTube is hidden when the new one is ready."""
+    memory = Memory()
+    told = memory.read("told.json") or []
+    for p in places:
+        n = next(d["story"] for d in told if d["day"] == day and d["place"] == p) + 1
+        story = writer.by_hand(n, 1 if p == 10 else (p - 1) % 3 + 1)
+        if not story:
+            raise SystemExit(f"[bot] there are no words for story {n}")
+        before = memory.read(f"done_{day}_{p:02d}.json") or {}
+        memory.write(f"story_{day}_{p:02d}.json", writer.picture(story) | {"written": WRITTEN, "day": day, "place": p, "instead": before.get("video", "")})
+        github("POST", "/actions/workflows/short.yml/dispatches", {"ref": "main", "inputs": {"day": day, "place": str(p)}})
+        print(f"[bot] {day} {p:02d} is made again: {story['title']}", flush=True)
+    return 0
+
+
 def fetch(day: str, place: int) -> int:
     save_script(Memory().read(f"story_{day}_{place:02d}.json"), day, place)
     return 0
@@ -356,4 +375,4 @@ def watch() -> int:
 if __name__ == "__main__":
     what, *more = sys.argv[1:]
     raise SystemExit({"plan": plan, "watch": watch, "thumbs": thumbs, "fetch": lambda: fetch(more[0], int(more[1])), "finish": lambda: finish(more[0], int(more[1])),
-                      "try": lambda: attempt(more[0]), "sample": lambda: sample(more[0])}[what]())
+                      "try": lambda: attempt(more[0]), "redo": lambda: redo(more[0], [int(x) for x in more[1].split(",")]), "sample": lambda: sample(more[0])}[what]())
