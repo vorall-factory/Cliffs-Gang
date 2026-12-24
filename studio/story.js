@@ -50,7 +50,8 @@ for (const s of SHOTS) {
 }
 
 sc.background = new T.Color(0x8fcff5);
-const v = new T.Vector3();
+const v = new T.Vector3(),
+  haze = new T.Fog(0xbfe2fb, 9, 46);      // far houses are a little paler
 const val = (a, k) => (Array.isArray(a) ? mix(a[0], a[1], k) : a);      // [from, to] moves during the shot
 
 let rooms = [];
@@ -85,10 +86,35 @@ function subject(name) {
     return { x: v.x, z: v.z, top: v.y + 0.16 * z, chin: v.y - 0.14 * z, w: 0.27 * z, s: 0.62 * z };
   }
 }
+// OWNER RULE (Dec 24): it must look 3D. The camera never stands straight in front: it looks from the side, from low or from high, and it glides.
+SHOTS.forEach((s, i) => {
+  const c = (s.cam ||= {});
+  if (c.from || c.yaw != null) return;
+  const way = i % 2 ? 1 : -1,
+    a = (c.size == "face" ? 0.36 : 0.46) + 0.14 * rnd(i * 3 + 1),
+    b = a - 0.24 - 0.08 * rnd(i * 5 + 2);
+  c.yaw = i % 3 == 1 ? [way * b, way * a] : [way * a, way * b];
+  c.pitch ??= [[0.05, 0.1], [-0.1, -0.04], [0.3, 0.2], [0.02, 0.08], [0.14, 0.24]][i % 5];
+  c.fov ??= c.size == "face" ? 38 : 50;
+  c.side = 1;
+});
 const HAT = { cliff: 0.84, tank: 1.12, mayor: 1.14, doyle: 0.84, mei: 0.8, nettle: 1.1, gus: 0.84, howard: 0.98, greg: 0.95, pearl: 0.88 };      // how far the hat, hair or ears go up
 const REACH = { face: 0.1, close: 0.62, mid: 1.15, full: 9, wide: 9 };
 
-function shoot(s, t) {
+// The camera of a whole shot is planned before it is filmed, so it glides and never shivers or bounces along with somebody.
+const STEPS = 10;
+function plan(s) {
+  const p = [];
+  for (let i = 0; i <= STEPS; i++) p.push(shoot(s, s.start + 0.02 + ((s.end - s.start - 0.04) * i) / STEPS, true));
+  const near = (i, k) => {
+    let a = 0, w = 0;
+    p.forEach((q, j) => { const z = Math.exp(-((i - j) ** 2) / 5); a += q.look[k] * z; w += z; });
+    return a / w;
+  };
+  return { far: Math.max(...p.map((q) => q.far)), look: p.map((q, i) => [near(i, 0), near(i, 1), near(i, 2)]) };
+}
+function shoot(s, t, planning) {
+  if (s.cam.side && !planning) s.plan ||= plan(s);
   const u = t - s.start,
     k = clamp(u / Math.min(s.end - s.start, 5)),
     e = 0.6 * k + 0.4 * sm(0, 1, k),
@@ -142,7 +168,7 @@ function shoot(s, t) {
     p.x = x0 + mix(ax, to[0], r);
     p.z = mix(az, to[1], r);
     p.y = (p.y || 0) + val(q.y || 0, q.rush ? r : e);
-    p.ry = (side < 0 ? Math.PI : 0) + (q.turn ? val(q.turn, q.slow ? sm(0.1, 0.95, k) : sm(0, 0.35, u)) : 0);
+    p.ry = (side < 0 ? Math.PI : 0) + (q.turn ? val(q.turn, q.slow ? sm(0.1, 0.95, k) : sm(0, 0.35, u)) : 0) + (s.cam?.side ? 0.35 * val(s.cam.yaw, e) * side : 0);
     pose(n, t, p);
     if (q.clones) clones(n, q.clones);
   }
@@ -345,7 +371,8 @@ function shoot(s, t) {
     sun.shadow.camera.updateProjectionMatrix();
   }
   sun.position.set(x0 - 3.6 * (C.visible ? 1.3 : 0.7), 5.2, focus + (where == "back" ? -4.4 : 4.2));
-  if (open) sun.position.set(x0 - 8, 13, 12);
+  if (open) sun.position.set(x0 - 11, 9.5, 8);
+  if (X0[where] >= 700) sun.position.set(x0 - 3.3, 5.6, focus + 3.4);
   sun.target.position.set(x0, 0.7, focus);
   sun.intensity = 2.6;
   sun.color.setHex(0xffeccb);
@@ -367,10 +394,15 @@ function shoot(s, t) {
   }
   if (where in X0 && X0[where] >= 500) {
     // softer light: Cliff and half of the town are very pale
-    fr.intensity = dark ? 6.5 : 1.6;
-    sun.intensity *= 0.82;
-    hemi.intensity = dark ? 0.8 : 0.9;
+    // and it comes from one side, so everything has a bright side, a dark side and a shadow
+    fr.intensity = dark ? 5 : 0.5;
+    sun.intensity *= dark ? 1 : 1.12;
+    hemi.intensity = dark ? 0.75 : open ? 0.45 : 0.55;
+    hemi.groundColor.setHex(dark ? 0x4a4f88 : 0x8a6f86);
+    sc.environmentIntensity = dark ? 0.1 : 0.2;
   }
+  sc.fog = open && X0[where] >= 500 ? haze : null;
+  haze.color.setHex(dark ? 0x2c2266 : where == "newtown" ? 0xf0b8d0 : 0xbfe2fb);
   skyM.color.setScalar(1 - 0.9 * dark);
   p2.yardSky.color.setRGB(1 - 0.86 * dark, 1 - 0.84 * dark, 1 - 0.62 * dark);
   p2.stars.visible = dark > 0.5;
@@ -401,14 +433,62 @@ function shoot(s, t) {
       a = Math.min(...who.map((q) => q.x - q.w)),
       b = Math.max(...who.map((q) => q.x + q.w)),
       tall = Math.max((top - low) / 0.8, ((b - a) * (c.room || 1.12) * HIGH) / W) * (c.zoom || 1),
-      d = (tall * push * punch) / 2 / Math.tan((fov * Math.PI) / 360),
+      d = (tall * (c.side ? 1 : push * punch)) / 2 / Math.tan((fov * Math.PI) / 360),
       cx = (a + b) / 2 + (c.dx || 0),
       cy = top + 0.17 * tall - tall / 2 + 0.3 * Math.max(0, tall / (c.zoom || 1) - (top - low) / 0.8) + (c.dy || 0),
       cz = who.reduce((m, q) => m + q.z, 0) / who.length + side * 0.2,
       yaw = val(c.yaw || 0, e),
       pitch = val(c.pitch || 0, e);
     look = [cx, cy, cz];
-    from = [cx + Math.sin(yaw) * d * side, cy + Math.sin(pitch) * d, cz + side * Math.cos(yaw) * Math.cos(pitch) * d];
+    let far = d;
+    if (c.side && !planning) {
+      const q = clamp((t - s.start) / (s.end - s.start)) * STEPS,
+        n = Math.min(STEPS - 1, q | 0);
+      look = s.plan.look[n].map((a, i) => mix(a, s.plan.look[n + 1][i], sm(0, 1, q - n) * 0.5 + (q - n) * 0.5));
+      far = s.plan.far * push * punch;
+    }
+    for (let round = 0; round < (c.side ? 7 : 1); round++) {
+      let yw = yaw;
+      if (c.side) {
+        // it stays inside the room and out of the houses
+        const most = open ? 4.6 : 3.7,
+          want = look[0] - x0 + Math.sin(yw) * far * side;
+        if (Math.abs(want) > most) yw = Math.asin(clamp((Math.sign(want) * most - look[0] + x0) / far, -1, 1)) * side;
+      }
+      const y = Math.max(0.22, look[1] + Math.sin(pitch) * far);
+      from = [look[0] + Math.sin(yw) * far * side, y, look[2] + side * Math.cos(yw) * Math.cos(pitch) * far];
+      if (!c.side || !planning) break;
+      // from the side everything takes more room: it steps back until everybody fits
+      cam.position.set(...from);
+      cam.up.set(0, 1, 0);
+      cam.lookAt(...look);
+      cam.updateMatrixWorld();
+      let over = 0,
+        up = -9,
+        down = 9;
+      for (const q of who)
+        for (const sx of [-1, 1])
+          for (const sz of [-1, 1])
+            for (const y of [q.top, Math.max(0, q.chin - Math.min(reach, 1.6) * q.s * (reach > 1 ? 1 : 0))]) {
+              v.set(q.x + sx * q.w, y, q.z + sz * Math.min(q.w, 1.2) * 0.8).project(cam);
+              up = Math.max(up, v.y);
+              down = Math.min(down, v.y);
+              over = Math.max(over, Math.abs(v.x) / 0.93, v.y > 0 ? v.y / (s.name || s.words ? 0.74 : 0.84) : reach > 5 ? -v.y / 0.9 : 0);
+            }
+      if (reach > 5) {
+        // whole people: in the middle of the picture and as big as they can be
+        const high = s.name || s.words ? 0.74 : 0.84,
+          off = (up + down) / 2 - (high - 0.86) / 2 + 0.05;
+        over = Math.max(over * (over < 1 ? 1 : 0), (up - down) / (high + 0.78), 0.1);
+        for (const q of who) for (const sx of [-1, 1]) for (const sz of [-1, 1]) over = Math.max(over, Math.abs(v.set(q.x + sx * q.w, (q.top + q.chin) / 2, q.z + sz * Math.min(q.w, 1.2) * 0.8).project(cam).x) / 0.92);
+        look[1] += off * far * Math.tan((fov * Math.PI) / 360);
+        far *= clamp(over, 0.75, 1.5);
+      } else {
+        if (over <= 1) break;
+        far *= Math.min(1.5, over);
+      }
+    }
+    if (planning) return { look, far };
   }
   cam.position.set(from[0] + jx, from[1] + jy, from[2]);
   cam.up.set(Math.sin(val(c.roll || 0, e)), Math.cos(val(c.roll || 0, e)), 0);
@@ -562,3 +642,4 @@ window.ready = document.fonts
   .load("900 90px Montserrat")
   .then(() => document.fonts.load("800 90px Montserrat"))
   .then(() => 1);
+window.eye = () => [...cam.position.toArray(), ...cam.quaternion.toArray()];      // where the camera is, for checks

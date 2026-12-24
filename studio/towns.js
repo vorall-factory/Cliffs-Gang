@@ -28,8 +28,6 @@ function sky(p, top, low) {
       q.addColorStop(1, low);
       g.fillStyle = q;
       g.fillRect(0, 0, 1024, 1024);
-      g.fillStyle = "rgba(255,255,255,.9)";
-      for (let i = 0; i < 10; i++) for (let j = 0; j < 4; j++) g.fillRect(40 + i * 100 + j * 22, 420 + rnd(i * 3) * 260 - (j % 3 ? 14 : 0), 34, 24 + (j % 3 ? 14 : 0));
     }) }),
     night = new T.MeshBasicMaterial({ fog: false, map: cv(1024, 1024, (g) => {
       const q = g.createLinearGradient(0, 200, 0, 1000);
@@ -50,8 +48,15 @@ function sky(p, top, low) {
         g.fill();
       }
     }) });
-  const wall = at(plane(80, 56, day), 0, 15, -19, p);
-  return (dark) => (wall.material = dark ? night : day);
+  const wall = at(plane(110, 60, day), 0, 15, -26, p);
+  // real clouds, made of blocks
+  const puffs = at(new T.Group(), 0, 0, 0, p),
+    white = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, fog: false, emissive: 0x9fb8e0, emissiveIntensity: 0.35 });
+  for (let i = 0; i < 9; i++) {
+    const c = at(new T.Group(), -24 + i * 6 + rnd(i) * 2, 9.5 + rnd(i * 3) * 6, -17 - rnd(i * 7) * 5, puffs);
+    for (const [x, y, z, w, h] of [[0, 0, 0, 3.4, 1.1], [-1.1, 0.7, 0.2, 1.5, 1.1], [0.5, 0.9, 0, 1.9, 1.5], [1.7, 0.3, 0.3, 1.4, 0.9]]) at(rb(w, h, 1.6, 0.35, white, 2), x, y, z, c).castShadow = false;
+  }
+  return (dark) => ((wall.material = dark ? night : day), (puffs.visible = !dark));
 }
 function house(p, x, z, w, h, wall, roof, o = {}) {
   const g = at(new T.Group(), x, o.up || 0, z, p);
@@ -107,13 +112,30 @@ function ground(p, grass, a, b) {
 export const A = at(new T.Group(), 500, 0, 0, sc);
 const skyA = sky(A, "#3f9df5", "#d6f0ff");
 {
-  ground(A, 0x74c56a, "#e8dcc6", "#cdbd9f");
+  ground(A, 0x74c56a, "#d3bf9c", "#a98f6c");
   house(A, -12.6, -6.8, 4, 4.2, 0xf6c36b, 0xb8503f);
   house(A, -8.2, -7, 4, 3.4, 0x8fc7e8, 0x3f5f9a, { door: 0xf0a03c });
   house(A, -4.0, -6.6, 3.6, 5.2, 0xf2a0a0, 0x7a3f55);
   house(A, 4.3, -6.6, 3.7, 4.4, 0xa9dba0, 0x3f7a55, { door: 0xe2574c });
   house(A, 8.6, -7, 4, 5.4, 0xfff0cf, 0xc46a3a);
   house(A, 13, -6.8, 4, 3.6, 0xc9a9ea, 0x5c3f92);
+  // the street comes towards us: houses along both sides, so the picture has a near, a middle and a far
+  house(A, -9.6, -1.6, 3.8, 4.6, 0xffb38a, 0x8a3f4a, { turn: Math.PI / 2, door: 0x3f7a8a });
+  house(A, -9.8, 2.9, 3.8, 3.8, 0x9fd8c8, 0x3a5f7a, { turn: Math.PI / 2 });
+  house(A, 9.6, -1.6, 3.8, 3.7, 0xf7d777, 0xa8503a, { turn: -Math.PI / 2, door: 0x5c3f92 });
+  house(A, 9.8, 2.9, 3.8, 5.0, 0xa8b8f0, 0x4a3f7a, { turn: -Math.PI / 2, door: 0xe2574c });
+  for (const [x, z, k] of [[-19, -15, 7], [-11, -16, 8.4], [-4.5, -17, 6.6], [5, -16.5, 8.8], [12, -15.5, 7.2], [20, -16, 8]]) house(A, x, z, 5, k, [0xe6b8c8, 0xb8d0f0, 0xf0deb8][Math.abs(x | 0) % 3], 0x8a6f92);
+  for (const s of [-1, 1]) {
+    tree(A, s * 7.0, 0.7, s > 0 ? 0x5dbb63 : 0x4fae5c);
+    post(A, s * 5.6, -0.6);
+    for (let i = 0; i < 5; i++) box(1.1, 0.55, 0.6, s * 6.4, 0.27, -5.2 + i * 1.15, i % 2 ? 0x4fa055 : 0x5cb562, A, 0.2);
+    // a bench on each side
+    const b = at(new T.Group(), s * 4.3, 0, -2.1, A);
+    b.rotation.y = -s * 0.7;
+    box(1.5, 0.1, 0.5, 0, 0.45, 0, 0xb8703c, b, 0.03);
+    box(1.5, 0.4, 0.09, 0, 0.8, -0.24, 0xc47c45, b, 0.03);
+    for (const x of [-0.6, 0.6]) box(0.1, 0.45, 0.45, x, 0.22, 0, 0x2c3140, b);
+  }
   // the clock tower in the middle
   const w = at(new T.Group(), 0.1, 0, -9.4, A);
   box(2.4, 6.6, 2.2, 0, 3.3, 0, 0xe9d3b0, w);
@@ -154,6 +176,16 @@ const skyB = sky(B, "#c05cf0", "#ffd0a0");
   house(B, 4.2, -6.8, 4.2, 3.2, 0x8fd0ff, 0xf05a8a, { lean: 0.1 });
   house(B, 9, -7.2, 3.4, 5.6, 0xb7e86a, 0x5b46c8, { lean: -0.16, door: 0xffd34d });
   house(B, 13.2, -6.8, 4, 4, 0xffb06a, 0x38a89a, { flip: 1 });
+  house(B, -9.6, -1.4, 3.8, 4.8, 0xff9fd0, 0x3aa0b8, { turn: Math.PI / 2, lean: 0.06 });
+  house(B, -9.8, 3.1, 3.8, 3.8, 0xa8f0a0, 0xf05a8a, { turn: Math.PI / 2, flip: 1 });
+  house(B, 9.6, -1.4, 3.8, 3.8, 0xffc070, 0x5b46c8, { turn: -Math.PI / 2, flip: 1 });
+  house(B, 9.8, 3.1, 3.8, 5.2, 0x90e0ff, 0xff7a4d, { turn: -Math.PI / 2, lean: -0.05, door: 0xffd34d });
+  for (const [x, z, k] of [[-19, -15, 7], [-11, -16, 8.6], [-4.5, -17, 6.4], [5, -16.5, 9], [12, -15.5, 7], [20, -16, 8]]) house(B, x, z, 5, k, [0xffb0e0, 0xc8b0ff, 0xffd8a0][Math.abs(x | 0) % 3], 0xa060d0, { lean: x % 2 ? 0.08 : -0.08 });
+  for (const s of [-1, 1]) {
+    tree(B, s * 7.0, 0.7, s > 0 ? 0xffd34d : 0x4fd8d0, s > 0 ? 0.7 : 0);
+    post(B, s * 5.6, -0.6);
+    for (let i = 0; i < 5; i++) box(0.9, 0.9, 0.9, s * 6.4, 0.35 + 0.2 * (i % 2), -5.2 + i * 1.2, [0xff7ac0, 0x6fe0c8, 0xffe066][i % 3], B, 0.3).rotation.y = i;
+  }
   // the giant sock the town is so proud of
   const k = at(new T.Group(), 0.5, 0, -7.6, B);
   box(0.4, 5.4, 0.4, 0, 2.7, 0, 0x6a5a8a, k);

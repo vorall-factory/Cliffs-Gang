@@ -397,6 +397,8 @@ export function person(o) {
   );
   at(fp, 0, 0.27, 0.2525, head);
   fp.renderOrder = 2;
+  // a real nose: it catches the light and moves in front of the face when the camera glides
+  at(rb(0.075, 0.085, 0.09, 0.034, skin, 4), 0, 0.236, 0.275, head);
   o.hair(head);
   r.scale.setScalar(o.size || 1);
   r.visible = false;

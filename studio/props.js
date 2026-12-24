@@ -1,4 +1,5 @@
 // Simple things any story can use: ducks, pizza, a giant sock... One of them, or a hundred, with or without a silly face.
+import { blob } from "./rooms.js";
 import { T, sc, M, rb, at, cv, clamp, rnd, sm } from "./core.js";
 import { SILLY_EYES } from "./people.js";
 
@@ -609,6 +610,8 @@ function draw(f, eyes, t, talk) {
   map.needsUpdate = true;
 }
 export function hideProps() {
+  spots.forEach((q) => (q.visible = false));
+  spot = 0;
   for (const k of Object.values(kinds)) k.copies.forEach((c) => (c.visible = false));
 }
 // where many of them stand: [x, y, z, turn, size] for number i of n
@@ -631,6 +634,8 @@ const FORM = {
   },
 };
 // side = -1 when the camera looks from the other end of the room. Gives back how much room each group takes, for the camera.
+const spots = [];
+let spot = 0;
 export function showProps(list, t, u, x0, side, speakOf) {
   return list.map((o, m) => {
     const kind = get(o.thing),
@@ -681,6 +686,16 @@ export function showProps(list, t, u, x0, side, speakOf) {
       c.position.set(x0 + x, y, z);
       c.rotation.set(tx, (side < 0 ? Math.PI : 0) + turn, r);
       c.scale.setScalar(size * k * grow);
+      const high = y;
+      if (i < 12 && high < 0.9 && !(o.y > 0)) {
+        // the soft dark spot where it touches the ground
+        const q = (spots[spot] ||= blob(0, 0, 1, 1, sc));
+        spot++;
+        q.visible = true;
+        q.position.set(x0 + x, 0.014, z);
+        const w = size * k * grow * 1.55 * (1 - 0.5 * clamp(high));
+        q.scale.set(w, w * 0.8, 1);
+      }
     }
     return room;
   });

@@ -41,3 +41,9 @@ Cliff is a vampire and a good one. When monsters come to town he stops them, and
 | Linda | Mummy | Wants to speak to the manager |
 | Greg | Yeti | Too warm |
 | Doug | Zombie | Very polite, eats only salad |
+
+## It must look 3D (Jimmy, Dec 24, 2026: "the video looks too much like a 2D video")
+- The camera never stands straight in front. It looks from the side, from low or from high, and glides during the shot (`studio/story.js`).
+- Light comes from one side. Everything has a dark side and a shadow on the ground.
+- Streets have houses near, further away and far off, on both sides, and real block clouds.
+- Everybody has a real nose that sticks out.
