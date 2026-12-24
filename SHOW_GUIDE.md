@@ -53,3 +53,4 @@ Cliff is a vampire and a good one. When monsters come to town he stops them, and
 - Titles are his topics.
 - The tenth Short of the day is one of his 500 ideas.
 - The thumbnail is SCARY or SILLY, whatever fits the story best (the bot decides). Scary: in the dark, the thing is awake and somebody is terrified. Silly: bright colors, somebody turned into something or a far too big thing that is very pleased. Not the main character every time (`engine/thumb.py`).
+- How to choose: danger makes them click = scary. The title is a joke, or it is the happy ending = silly. Never three dark ones of the same thing in a row. The writer also picks who is in it and the faces that tell the joke (`THUMBNAIL` in `engine/writer.py`).

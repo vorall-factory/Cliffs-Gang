@@ -206,3 +206,13 @@ def test_the_thumbnail_waits_for_youtube(monkeypatch):
     ready[0] = True
     bot.thumbnail(memory, "261225", 4)
     assert json.loads(FILES["done_261225_04.json"])["thumb"] == "set"
+
+
+def test_the_thumbnail_style_fits_the_story():
+    from engine import director, thumb, writer
+    assert [s["thumb"] for s in writer._mix([{"thumb": "scary"}] * 3)] == ["scary", "scary", "silly"]
+    who = next(p for p in director.PEOPLE[1:] if p not in thumb.MONSTERS)
+    story = {"title": "x", "star": "duck", "thumb": "silly", "thumb_who": who, "thumb_face": "dizzy", "thing_face": "star", "beats": []}
+    s = thumb.best([director.shot({}, who, 0, next(iter(director.PLACES)))], story)
+    assert list(s["who"]) == [who] and s["who"][who]["face"] == "dizzy" and s["props"][0]["face"] == "star" and "scary" not in s
+    assert thumb.best([director.shot({}, who, 0, next(iter(director.PLACES)))], story | {"thumb": "scary"})["scary"]

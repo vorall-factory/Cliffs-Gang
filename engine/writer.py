@@ -221,6 +221,21 @@ def _one_by_one(lengths: list[int], done: list[str], story: dict, who: list[str]
     return told
 
 
+# OWNER RULE (Dec 24, 2026): how he and Claude chose the first ones
+THUMBNAIL = """THE THUMBNAIL is SCARY or SILLY. Ask what makes somebody click on THIS title, the danger or the joke:
+- SCARY when something bad is about to happen: it eats, chases, grows, traps them, counts down, or nobody knows what it is. "Town Eaten By SLIME", "NEVER Open This Coffin".
+- SILLY when the title is a joke: the thing is a pet, polite, sick, has a job, or is in the wrong place. "Turkey Is MAYOR Now", "Our Werewolf Works in an OFFICE".
+- SILLY when this Short is the happy ending and they win. "The Slime Said SORRY".
+Who is in it: whoever has the funniest reason to be there, not the main character unless it happens to that person. The faces tell the joke: a sick thing is dizzy, somebody who won has star eyes, somebody who does not understand anything has dot eyes."""
+
+
+def _mix(stories: list[dict]) -> list[dict]:
+    """Three Shorts of one story are next to each other on the channel: never three dark thumbnails of the same thing in a row."""
+    if len(stories) == 3 and all(s.get("thumb") == "scary" for s in stories):
+        stories[2] = stories[2] | {"thumb": "silly"}
+    return stories
+
+
 def _scenes(seconds: int, story: dict, chapter: str, around: str, who: list[str], used: list[str]) -> dict:
     """OWNER RULE (Dec 24, 2026): every Short stays on the topic he chose, from the first line to the last. So first the steps of
     the story are planned, all of them from the topic, and then it is written two steps at a time."""
@@ -234,7 +249,8 @@ Plan ONE short cartoon. TOPIC: "{story.get('title', '')}". IT TELLS EXACTLY THIS
 Give {2 * n} steps. Everything above is in them, in that order, nothing left out. Every step is one clear thing we SEE happen, and it happens BECAUSE of the step before.
 Do not bring in any new creature, machine, food or place that is not in the topic. Make it bigger and sillier with what is already there: more of it, the wrong size, the wrong job, somebody taking it too seriously.
 The first step shows the crazy thing of THIS Short already happening (its beginning, not its end). If something grows or counts up, we see it go up step by step. The last step is the ending described above, with a last laugh that comes from an earlier step.
-Return JSON: {{"idea": "this Short in one sentence, for somebody who has not seen it", "star": "the ONE thing we see the most, from: {', '.join(director.THINGS)}", "star_many": true or false, "thumb": "scary if this Short has something creepy or dangerous in it, silly if it is mostly ridiculous (one of the two words)", "steps": ["...", ...]}}""", temperature=0.8, key="steps")
+{THUMBNAIL}
+Return JSON: {{"idea": "this Short in one sentence, for somebody who has not seen it", "star": "the ONE thing we see the most, from: {', '.join(director.THINGS)}", "star_many": true or false, "thumb": "scary or silly", "thumb_who": "who is in the thumbnail", "thumb_face": "his face, from: {', '.join(director.FACES)}", "thing_face": "the face of the star, from: happy, star, dizzy, flat, huge, dot", "steps": ["...", ...]}}""", temperature=0.8, key="steps")
     steps = [str(x) for x in plan.get("steps") or [] if x][:2 * n]
     if len(steps) < n:
         raise RuntimeError("the plan is not complete")
@@ -260,7 +276,7 @@ Return JSON: {{"beats": [{{"who": "narrator", "say": "one or two short sentences
         if len(new) < 3:
             raise RuntimeError("a scene is missing")
         beats += new
-    return {"title": str(story.get("title") or ""), "idea": str(plan.get("idea") or chapter), "star": str(plan.get("star") or ""), "star_many": plan.get("star_many") is True, "thumb": str(plan.get("thumb") or "").strip().lower(), "tells": chapter, "beats": beats}
+    return {"title": str(story.get("title") or ""), "idea": str(plan.get("idea") or chapter), "star": str(plan.get("star") or ""), "star_many": plan.get("star_many") is True, **{k: str(plan.get(k) or "").strip().lower() for k in ("thumb", "thumb_who", "thumb_face", "thing_face")}, "tells": chapter, "beats": beats}
 
 
 def _stories(out: dict, n: int) -> list[dict]:
@@ -496,7 +512,7 @@ def write(lengths: list[int], done: list[str], story: dict, tries: int = 3) -> l
             for s, sec in zip(stories, lengths):
                 if bad := problems(s, sec):
                     raise RuntimeError(f"\"{s.get('title')}\": " + "; ".join(bad))
-            stories = [picture(s) for s in stories]
+            stories = _mix([picture(s) for s in stories])
             for s in stories:
                 print(f"[writer] \"{s['title']}\" - {_words(s['beats'])} words, {len(s['beats'])} beats", flush=True)
             return stories

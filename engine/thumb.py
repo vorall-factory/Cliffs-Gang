@@ -54,7 +54,7 @@ def scariest(shots: list[dict], story: dict) -> dict:
     things = sorted([q for q in top.get("props") or [] if q["thing"] != "lava"] or ([{"thing": star, "size": 1}] if star in director.THINGS else []), key=lambda q: -(q["thing"] == star) * 5 -(q["thing"] in CREEPY) * 2 - (max(q["size"]) if isinstance(q["size"], list) else q["size"]))[:1]
     # who is scared: somebody of this picture, not the hero if there is anybody else, not the same face every time
     cast = [n for n in who if n not in MONSTERS and n != HERO] or [n for n in dict.fromkeys(b.get("who") for b in story.get("beats", [])) if n in director.PEOPLE and n not in MONSTERS and n != HERO] or [HERO]
-    one = cast[sum(map(ord, story["title"])) % len(cast)]
+    one = chosen(story)[0] or cast[sum(map(ord, story["title"])) % len(cast)]
     small = one not in director.ADULTS
     funny = {k: v for k, v in who.get(one, {}).items() if k in ("big", "choc") and not isinstance(v, list)}
     s["who"] = {one: funny | {"at": [-0.62, round(z + 0.35 * side, 2)], "face": "scream", "do": "cheeks"}}
@@ -82,6 +82,13 @@ BRIGHT = ("#ffcf4d", "#ff7ac0", "#5fd0ff", "#7ddf6a", "#ff9a4d", "#b58cff")
 EVERY = {"giant_head": {"big": 0.6}, "tall": {"tall": 0.55, "fat": -0.12}, "fat": {"fat": 0.7}, "chocolate": {"choc": 1}, "baby": {"scale": 0.6, "big": 0.45}}
 
 
+def chosen(story: dict) -> tuple[str, str, str]:
+    """Who the writer wants in the thumbnail, his face, and the face of the thing. Empty = no idea, or nothing the studio knows."""
+    who = director._name(story.get("thumb_who"))
+    return (who if who in director.PEOPLE and who not in MONSTERS else "", story["thumb_face"] if story.get("thumb_face") in director.FACES else "",
+            story["thing_face"] if story.get("thing_face") in ("happy", "star", "dizzy", "flat", "huge", "dot") else "")
+
+
 def is_scary(shots: list[dict], story: dict) -> bool:
     """Scary or silly? The writer says what fits. If it did not say, the story's own pictures decide."""
     if story.get("thumb") in ("scary", "silly"):
@@ -98,13 +105,16 @@ def silliest(shots: list[dict], story: dict) -> dict:
     many = story.get("star_many") or any(q["thing"] == star and q.get("count", 1) > 6 for s in shots for q in s.get("props") or [])
     cast = [n for n in dict.fromkeys(b.get("who") for b in story.get("beats", [])) if n in director.PEOPLE and n not in MONSTERS]
     others = [n for n in cast if n != HERO] or cast or [HERO]
-    one, look = others[pick % len(others)], {}
+    wanted, his_face, its_face = chosen(story)
+    one, look = wanted or others[pick % len(others)], {}
+    jokes = [(n, p) for n, p in jokes if n == wanted] or ([] if wanted else jokes)
     if jokes:
         one, p = next(((n, p) for n, p in jokes if n != HERO), jokes[0])
         look = EVERY["chocolate" if "choc" in p else "baby" if p.get("scale", 1) < 0.7 else "giant_head" if "big" in p else "tall" if "tall" in p else "fat"]
     home = next(h for h in director.PLACES.values() if h["place"] == "stage")
     z = home["z"]
     face, thing_face = [("star", "huge"), ("grin", "dizzy"), ("dizzy", "star"), ("shock", "happy")][pick % 4]
+    face, thing_face = his_face or face, its_face or thing_face
     s: dict = {"place": "stage", "clean": 1, "color": BRIGHT[pick % len(BRIGHT)], "who": {one: {**look, "at": [-0.62 if star else 0, z + 0.35], "face": face, "do": ("cheer", "shrug", "cheeks", "point")[pick % 4]}}}
     on = [one]
     if star:
@@ -116,7 +126,7 @@ def silliest(shots: list[dict], story: dict) -> dict:
         two = next(n for n in others if n != one)
         s["who"][one]["at"][0], s["who"][two] = -0.55, {"at": [0.6, z], "face": "flat", "do": "hips"}
         on.append(two)
-    s |= {"cam": {"on": on, "size": "full", "push": 0, "dx": -0.13 if star else 0.05, "zoom": 0.97, "yaw": -0.22, "pitch": -0.06, "fov": 46, "side": 0}, "on": 0, "at": 0}
+    s |= {"cam": {"on": on, "size": "full", "push": 0, "dx": -0.2 if star else 0.05, "zoom": 0.99, "yaw": -0.22, "pitch": -0.06, "fov": 46, "side": 0}, "on": 0, "at": 0}
     return s
 
 
