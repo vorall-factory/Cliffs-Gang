@@ -1,0 +1,26 @@
+name: Try the writer
+
+# Writes the 3 Shorts of one story from the list and prints them. No video, nothing is posted. Fast, to see how funny the bot is.
+on:
+  workflow_dispatch:
+    inputs:
+      story: {description: "Number of the story in the list, 2 to 524", required: true, default: "2"}
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONUNBUFFERED: "1"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+      GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt requests
+      - run: python -m engine.bot try ${{ inputs.story }}

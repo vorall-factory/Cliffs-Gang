@@ -1,0 +1,28 @@
+name: Check a video and put it in Drive
+
+# For a video that "Make a video" already finished. New videos go through the same check by themselves.
+on:
+  workflow_dispatch:
+    inputs:
+      run: {description: "The number of the finished run", required: true}
+      number: {description: "Story number", required: true, default: "1"}
+      name: {description: "short_1, short_2, short_3 or script", required: true}
+
+permissions: {actions: read, contents: read}
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt requests
+      - uses: actions/download-artifact@v5
+        with: {path: out, pattern: "{sound,video}", merge-multiple: true, run-id: "${{ inputs.run }}", github-token: "${{ github.token }}"}
+      - run: python -m engine.review ${{ inputs.number }} ${{ inputs.name }}

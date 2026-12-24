@@ -1,0 +1,45 @@
+# Cliff's Gang. OWNER RULES (Dec 23, 2026) - the bot reads its numbers from here.
+show: Cliff's Gang
+timezone: America/New_York
+
+long:  {days: [Mon, Wed, Fri], minutes: [8, 10], fps: 24}    # 3 regular YouTube videos a week, 1920x1080
+short: {a_day: 10, seconds: {95: 5, 170: 5}, fps: 24}    # 5 of 1:35 and 5 of 2:50 a day, vertical from the start, 1080x1920
+
+stories_a_day: 3         # each one is 3 Shorts, plus 1 small extra = 10. The stories are in stories.yaml, then ideas.txt
+
+post_times:            # New York time. The parts of one story go out in order, one after another
+  long: "14:30"        # before its own Shorts, so they can send people to it
+  short: ["07:00", "11:30", "13:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00"]
+
+post_to: [youtube]     # nowhere else
+
+posting:
+  active: false            # nothing is posted before Jimmy has seen a video and says start
+  from: 2026-12-25       # the first day
+  hours_ahead: 30        # how early the videos are made
+  at_once: 3             # videos GitHub makes at the same time (4 machines each; the other bots of this account need some too)
+  email: jimmy@voralltech.com
+
+machines: 8            # a long video is drawn in pieces by this many GitHub machines at the same time
+
+# name: [Kokoro voice, pitch, pace]. A higher pitch makes a smaller, younger voice. Everyone talks a bit fast.
+voices:
+  narrator: [am_echo, 1.28, 1.33]    # the same narrator as Corie's Magic, chosen by Jimmy
+  cliff:    [bm_lewis, 1.0, 1.12]    # deep, proud, a little dramatic
+  tank:     [am_onyx, 0.94, 1.1]
+  mayor:    [am_puck, 0.98, 1.14]
+  pearl:    [bf_emma, 1.1, 1.08]
+  doyle:    [am_fenrir, 1.0, 1.14]
+  mei:      [af_kore, 1.12, 1.18]
+  rosa:     [af_bella, 1.02, 1.2]
+  pip:      [af_alloy, 1.42, 1.22]
+  nettle:   [bf_isabella, 1.0, 1.02]
+  gus:      [am_eric, 0.88, 1.02]
+  howard:   [am_adam, 0.9, 1.08]     # a werewolf with an office job
+  linda:    [bf_alice, 1.06, 1.1]    # a mummy, very busy
+  greg:     [bm_daniel, 0.82, 1.0]   # a yeti, always too warm
+  doug:     [bm_fable, 0.86, 0.98]   # a zombie, very polite
+banned_voices: [af_nicole, am_michael, bm_george]    # never, for anyone
+
+say:                   # how a name is said out loud (it is always written the first way)
+  Mei: May

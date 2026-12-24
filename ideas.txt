@@ -1,0 +1,2 @@
+# OWNER RULE (Dec 23, 2026): after the 24 stories in stories.yaml, the bot takes these from the top, one after another.
+# title | what goes wrong

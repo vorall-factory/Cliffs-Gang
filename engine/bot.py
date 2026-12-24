@@ -1,0 +1,260 @@
+"""Runs the channel by itself.
+
+python -m engine.bot plan                    # writes the missing stories of the next day and a half and starts their videos
+python -m engine.bot fetch 261225 3          # gets one written story ready for the studio (GitHub does this first)
+python -m engine.bot finish 261225 3         # checks the finished video, then posts it (or only saves it, while posting is off)
+python -m engine.bot sample 95               # one new Short to watch in Drive, never posted
+python -m engine.bot watch                   # is everything on time? emails the owner only if not
+
+A Short's name is its day (YYMMDD) and its place in the day (1 to 10). Everything the bot remembers is in the Drive folder
+"Cliff's Gang": story_*.json = written, done_*.json = made and posted.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import html
+import json
+import os
+import sys
+from zoneinfo import ZoneInfo
+
+import requests
+import yaml
+
+from . import director, google_io, review, stories, titles, writer
+from .show import CONFIG, out, path, short_lengths
+
+NY = ZoneInfo(CONFIG["timezone"])
+AHEAD = dt.timedelta(hours=CONFIG["posting"]["hours_ahead"])
+TOO_LATE = dt.timedelta(minutes=20)              # a video needs this long on YouTube before it goes public
+API = "https://api.github.com/repos/" + os.environ.get("GITHUB_REPOSITORY", "")
+
+
+def now() -> dt.datetime:
+    return dt.datetime.now(NY)
+
+
+def code(day: dt.date) -> str:
+    return day.strftime("%y%m%d")
+
+
+def slots(start: dt.datetime, end: dt.datetime) -> list[tuple[str, int, dt.datetime, int]]:
+    """(day, place in the day, when it goes public, seconds) of every Short between two moments."""
+    found, day = [], start.date()
+    while day <= end.date():
+        for i, (hm, seconds) in enumerate(zip(CONFIG["post_times"]["short"], short_lengths(day)), 1):
+            at = dt.datetime.combine(day, dt.time.fromisoformat(hm), NY)
+            if start <= at <= end:
+                found.append((code(day), i, at, seconds))
+        day += dt.timedelta(days=1)
+    return found
+
+
+class Memory:
+    def __init__(self):
+        self.drive = google_io.Drive()
+        self.folder = self.drive.ensure_folder(CONFIG["show"].replace("'", ""), "root")
+        self.names = {f["name"] for f in self.drive.list_files(self.folder)}
+
+    def read(self, name: str):
+        return self.drive.read_json(self.folder, name, None) if name in self.names else None
+
+    def write(self, name: str, what) -> None:
+        self.drive.write_json(self.folder, name, what)
+        self.names.add(name)
+
+
+def github(method: str, where: str, body: dict | None = None) -> dict:
+    r = requests.request(method, API + where, json=body, timeout=60, headers={
+        "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"})
+    r.raise_for_status()
+    return r.json() if r.content else {}
+
+
+def working() -> list[str]:
+    """The Shorts GitHub is making right now, by name."""
+    return [r["display_title"] for state in ("in_progress", "queued", "pending", "waiting")
+            for r in github("GET", f"/actions/workflows/short.yml/runs?status={state}&per_page=50").get("workflow_runs", [])]
+
+
+def write_stories(memory: Memory, day: str, first: int, done: list[dict]) -> None:
+    """The next story of the list, told in Shorts first, first + 1 and first + 2 of that day. Number 10 is one Short alone:
+    a small extra from the day's first story, and once the 24 agreed stories are told, an idea of its own."""
+    k = memory.read("next.json") or 0
+    if first == 10:
+        places = [10]
+        today = next((d["story"] for d in done if d["day"] == day and d.get("story") is not None), None)
+        extra = k < len(stories.AGREED) and today is not None
+        story = stories.number(today if extra else k)
+        if extra:
+            story = {"n": story["n"], "title": story["title"], "star": story.get("star"), "who": story.get("who"), "bonus": True,
+                     "idea": " ".join(story.get("chapters") or story["ideas"])}
+    else:
+        places, extra, story = [first, first + 1, first + 2], False, stories.number(k)
+    lengths = [short_lengths(dt.datetime.strptime(day, "%y%m%d").date())[p - 1] for p in places]
+    if story.get("made"):
+        found = [{"title": t, "idea": i, "made": m} for t, i, m in zip(story["titles"], story["ideas"], story["made"])]
+    else:
+        found = writer.write(lengths, [d["title"] + ": " + d.get("idea", "") for d in done], story)
+    for p, seconds, one in zip(places, lengths, found):
+        memory.write(f"story_{day}_{p:02d}.json", one | {"day": day, "place": p, "seconds": seconds})
+        done.append({"title": one["title"], "idea": one.get("idea", ""), "day": day, "place": p, "story": today if extra else k})
+    memory.write("told.json", done[-400:])
+    if not extra:
+        memory.write("next.json", k + 1)
+    print(f"[bot] story {story['n']} is written: {story.get('title', 'its own idea')}", flush=True)
+
+
+def post_made(memory: Memory, day: str, place: int, at: dt.datetime, story: dict) -> None:
+    """A Short that was already made and approved: straight from Drive to YouTube."""
+    folder = memory.drive.ensure_folder(review.FOLDER, "root")
+    file = next(f for f in memory.drive.list_files(folder) if f["name"] == story["made"])
+    memory.drive.download(file["id"], out("made.mp4"))
+    upload(memory, day, place, at, story, out("made.mp4"), 0)
+
+
+def upload(memory: Memory, day: str, place: int, at: dt.datetime, story: dict, file: str, seconds: int) -> None:
+    at = max(at, now() + TOO_LATE)                                 # late: it goes out as soon as it can
+    if bad := titles.problems(story["title"]):
+        raise SystemExit(f"[bot] the title breaks the rules: {bad}")
+    yt = google_io.YouTube("YT_REFRESH_TOKEN")
+    there = yt.video_at(at, 4)
+    if there and there["title"] != story["title"]:                  # another Short is already at that minute
+        there = None
+    vid = there["id"] if there else yt.upload(file, {"title": story["title"], "description": describe(story)}, at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                              category_id="24", notify=False)
+    memory.write(f"done_{day}_{place:02d}.json", {"title": story["title"], "video": vid, "at": at.isoformat(), "seconds": seconds})
+    print(f"[bot] on YouTube: \"{story['title']}\" goes public {at:%a %b %d %I:%M %p}")
+
+
+def move(memory: Memory, file: str, at: dt.datetime) -> None:
+    """The posting times changed after this Short was uploaded: it goes to its new time."""
+    done = memory.read(file) or {}
+    if done.get("at") and abs(dt.datetime.fromisoformat(done["at"]) - at) > dt.timedelta(minutes=1) and dt.datetime.fromisoformat(done["at"]) > now():
+        google_io.YouTube("YT_REFRESH_TOKEN").move(done["video"], at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        memory.write(file, done | {"at": at.isoformat()})
+        print(f"[bot] moved: \"{done['title']}\" now goes public {at:%a %b %d %I:%M %p}")
+
+
+def plan() -> int:
+    memory = Memory()
+    done = memory.read("told.json") or []
+    if not CONFIG["posting"]["active"]:
+        print("[bot] posting is off in config.yaml: nothing to plan")
+        return 0
+    busy, failed, begun, started = working(), [], 0, now()
+    start = max(now() + TOO_LATE, dt.datetime.combine(CONFIG["posting"]["from"], dt.time(0), NY))
+    for day, place, at, seconds in slots(start, now() + AHEAD):
+        name = f"{day} {place:02d}"
+        if f"done_{day}_{place:02d}.json" in memory.names:
+            move(memory, f"done_{day}_{place:02d}.json", at)
+            continue
+        if any(b.endswith(f" {day} {place}") for b in busy):       # GitHub calls it "Short 261225 6"
+            continue
+        if f"story_{day}_{place:02d}.json" not in memory.names:
+            if at - now() < dt.timedelta(minutes=75):              # no time left to write and draw it
+                continue
+            if now() - started > dt.timedelta(minutes=60):          # enough for this hour, the next run goes on
+                break
+            try:
+                write_stories(memory, day, 10 if place == 10 else place - (place - 1) % 3, done)
+            except RuntimeError as e:
+                print(f"[bot] {name}: {e}")
+                failed.append(name)
+                if len(failed) >= 2:                               # Gemini is out of free room: the next run goes on
+                    break
+                continue
+        if (story := memory.read(f"story_{day}_{place:02d}.json")).get("made"):
+            post_made(memory, day, place, at, story)
+            continue
+        tries = memory.read("tries.json") or {}
+        name = f"{day}_{place:02d}"
+        if tries.get(name, 0) >= 3:                                # it failed 3 times: this one is skipped, the rest goes on
+            continue
+        if len(busy) + begun < CONFIG["posting"]["at_once"]:
+            github("POST", "/actions/workflows/short.yml/dispatches", {"ref": "main", "inputs": {"day": day, "place": str(place)}})
+            print(f"[bot] {day} {place:02d}: started, goes public {at:%a %I:%M %p}")
+            begun += 1
+            memory.write("tries.json", {k: v for k, v in tries.items() if k >= code(now().date() - dt.timedelta(days=2))} | {name: tries.get(name, 0) + 1})
+    print(f"[bot] {begun} videos started, {len(busy)} were already being made, {len(failed)} stories failed")
+    return 0
+
+
+def fetch(day: str, place: int) -> int:
+    save_script(Memory().read(f"story_{day}_{place:02d}.json"), day, place)
+    return 0
+
+
+def save_script(story: dict, day: str, place: int) -> None:
+    text, shots = director.build(story)
+    os.makedirs(path("episodes", day), exist_ok=True)
+    with open(path("episodes", day, f"short_{place}.txt"), "w", encoding="utf-8") as f:
+        f.write(text)
+    with open(path("episodes", day, f"short_{place}.shots.yaml"), "w", encoding="utf-8") as f:
+        yaml.safe_dump(shots, f, allow_unicode=True, sort_keys=False)
+    with open(out(f"{day}_short_{place}_story.json"), "w", encoding="utf-8") as f:
+        json.dump(story, f, ensure_ascii=False)
+    print(f"[bot] {story['title']}: {len(shots)} pictures")
+
+
+def describe(story: dict) -> str:
+    """One or two lines, like the big channels. The hashtags are only about what is in the video."""
+    return f"{story.get('idea', '').strip()}\n\nSUBSCRIBE for +1000 AURA 🧛\n\n#shorts #funny #animation"
+
+
+def finish(day: str, place: int) -> int:
+    """The video is made. Check it, post it at its time, remember it."""
+    story = json.load(open(out(f"{day}_short_{place}_story.json"), encoding="utf-8"))
+    file = out(f"{day}_short_{place}.mp4")
+    lines = json.load(open(out(f"{day}_short_{place}_lines.json")))
+    bad = review.problems(file, "short", lines[-1]["end"] + 2.6)
+    for b in bad:
+        print("[review] PROBLEM:", b)
+    if any(w in b for b in bad for w in ("damaged", "no sound", "is not", "too long", "black", "stretched")):
+        raise SystemExit("[bot] this video is not good enough to post")
+    if story.get("sample") or not CONFIG["posting"]["active"]:
+        review.save(file, f"New - {story['title']}.mp4")
+        return 0
+    at = next(a for d, p, a, _ in slots(dt.datetime.strptime(day, "%y%m%d").replace(tzinfo=NY), dt.datetime.strptime(day, "%y%m%d").replace(tzinfo=NY) + dt.timedelta(days=1)) if (d, p) == (day, place))
+    upload(Memory(), day, place, at, story, file, round(lines[-1]["end"] + 2.6))
+    return 0
+
+
+def sample(what: str) -> int:
+    """One Short to watch in Drive. It is never posted. what = how many seconds, or the name of a story in episodes/samples."""
+    if not what.isdigit():
+        save_script(json.load(open(path("episodes", "samples", f"{what}.json"), encoding="utf-8")) | {"sample": True}, "900", 1)
+        return 0
+    story = writer.write([int(what)], [], stories.number(0) | {"chapters": stories.number(0)["chapters"][:1]})[0] | {"sample": True}
+    save_script(story, "900", 1)
+    print("[sample] " + json.dumps(story, ensure_ascii=False))
+    return 0
+
+
+def attempt(what: str) -> int:
+    """Only writes one story of the list, and prints what it wrote."""
+    for s in writer.write([95, 170, 95], [], stories.number(int(what) - 1)):
+        director.build(s)
+        print("[sample] " + json.dumps(s, ensure_ascii=False))
+    return 0
+
+
+def watch() -> int:
+    """Are the next Shorts ready? The owner gets an email only when something is wrong."""
+    if not CONFIG["posting"]["active"]:
+        return 0
+    memory = Memory()
+    soon = [f"{d} {p:02d}" for d, p, at, _ in slots(max(now(), dt.datetime.combine(CONFIG["posting"]["from"], dt.time(0), NY)), now() + dt.timedelta(hours=4)) if f"done_{d}_{p:02d}.json" not in memory.names]
+    print(f"[watch] next 4 hours: {'all ready' if not soon else 'not ready yet: ' + ', '.join(soon)}")
+    today = memory.read("watch.json") or {}
+    if soon and today.get("told") != code(now().date()):
+        google_io.send_email(CONFIG["posting"]["email"], "Cliff's Gang: a Short is late",
+                             f"<p>Not ready yet for the next 4 hours: {len(soon)}. The bot keeps trying by itself.</p><p>{html.escape(', '.join(soon))}</p>")
+        memory.write("watch.json", {"told": code(now().date())})
+    return 0
+
+
+if __name__ == "__main__":
+    what, *more = sys.argv[1:]
+    raise SystemExit({"plan": plan, "watch": watch, "fetch": lambda: fetch(more[0], int(more[1])), "finish": lambda: finish(more[0], int(more[1])),
+                      "try": lambda: attempt(more[0]), "sample": lambda: sample(more[0])}[what]())

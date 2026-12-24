@@ -1,0 +1,220 @@
+# OWNER RULE (Dec 23, 2026): the bot tells THESE stories, in THIS order. It never makes up a random one instead.
+# Each story is 3 Shorts: the beginning, the middle and the end. Every one starts with "In this town".
+# star = the thing we see the most. who = the people in it (Cliff and the narrator are always there).
+# 1-10: Quietville, where Cliff secretly saves everybody.  11-14: he moves to Oddly.  15-24: two towns, one vampire, one bus.
+- n: 1
+  title: Nobody Knows He's a VAMPIRE 🧛🤫
+  star: slime
+  who: [mayor, pearl, rosa, pip]
+  places: [street, castle]
+  chapters:
+    - Meet Cliff, a vampire, and nobody in Quietville has noticed, not even with the cape, the fangs and the ears. Then a slime the size of a house comes to town and eats the bank. Everybody screams. Cliff says he left his soup alone and walks away backwards.
+    - The slime eats the bus stop, the fountain and the mayor's hat, and gets bigger every time. Cliff tries to stop it in secret as a bat, but he turns into a very small bat and bounces off. Pip takes a photo of it. The photo is of Pip's thumb.
+    - Cliff works out that the slime is not hungry, it is collecting, and offers it one thing it really wants. It gives everything back. The town builds a statue for the hero, and it is a statue of the mayor. Cliff has to clap.
+- n: 2
+  title: This Werewolf Has an OFFICE JOB 🐺💼
+  star: moon
+  who: [howard, doyle, tank, pearl]
+  places: [street, bakery]
+  chapters:
+    - A werewolf called Howard attacks the town at nine o'clock exactly, with a tie and a list. He scares people one by one and asks them to sign here. Officer Doyle arrests a dog.
+    - Howard has to scare forty people before midnight or he does not get his holiday, and he is terrible at it. Granny Pearl gives him soup. Cliff hides in the bakery and tries to help both sides at once, and gets it mixed up.
+    - Cliff finds the mistake in Howard's paperwork, he is in the wrong town. He scares Howard back on the bus with one tiny word. In the morning the town thanks the dog.
+- n: 3
+  title: Garlic Bread Is ATTACKING Us 🧄😱
+  star: garlic
+  who: [tank, mei, mayor, rosa]
+  places: [bakery, street]
+  chapters:
+    - Tank bakes one giant garlic for the food festival with Mei's machine that makes food more alive. Now it is alive. Everybody loves it except Cliff, who is hiding on the ceiling and says he is checking the lamp.
+    - The garlic makes more garlics, and they march through the town looking for somebody to hug. Cliff's face goes big, then flat, then green. He tells everybody it is his new diet.
+    - Cliff has to beat the one thing he cannot stand next to. He uses the only thing garlic is afraid of, a very strong mint. The mayor cuts a ribbon and says he always liked mint.
+- n: 4
+  title: The Mummy Wants a REFUND 🧻😤
+  star: coffin
+  who: [linda, mayor, doyle, pip]
+  places: [townhall, street]
+  chapters:
+    - A mummy called Linda walks into the town meeting, puts a coffin on the desk and wants her money back. It is 3000 years old and it squeaks. The mayor offers her a pen.
+    - Linda does not leave. Every time somebody says no, another part of the town gets wrapped in bandages, first the desk, then Officer Doyle, then the clock tower. Cliff knows about coffins and nearly says so out loud.
+    - Cliff swaps her squeaky coffin for his own in the middle of the night, and now he sleeps in the squeaky one. Linda gives the town five stars. The mayor frames it.
+- n: 5
+  title: Ghost Won't STOP Singing 👻🎤
+  star: ghost
+  who: [pearl, rosa, tank, doyle]
+  places: [street, castle]
+  chapters:
+    - A ghost moves into the fountain and sings one song all night, badly. Nobody sleeps. Officer Doyle tries to arrest it and his handcuffs fall through.
+    - The ghost brings a choir. Forty ghosts, all singing different songs. The news is live, and the sound breaks every window except Granny Pearl's glasses, she likes it.
+    - Cliff finds out what the ghost really wants, one person who claps until the end. He sits through the whole concert, nine hours, and cries. The town thanks the wind.
+- n: 6
+  title: A Yeti Stole Our SUMMER ⛄🥵
+  star: snowman
+  who: [greg, mei, mayor, pip]
+  places: [street, castle]
+  chapters:
+    - It is July and the town is covered in snow. A giant yeti called Greg is too warm and has brought his own winter. The mayor sells umbrellas that say summer.
+    - The snowmen wake up and start taking everybody's jobs, and they are better at them. Mei builds a heater that only heats one sock. Cliff loves the dark cold weather and forgets for a moment that he has to stop it.
+    - Cliff finds Greg the coldest place in town, the freezer in the castle, and gets a roommate for a week. The sun comes back and Cliff has to run home very fast. The town thanks a thermometer.
+- n: 7
+  title: UFO Parked on the Bakery 🛸🍞
+  star: ufo
+  who: [tank, doyle, rosa, pearl]
+  places: [bakery, street]
+  chapters:
+    - A flying saucer lands on the bakery roof and Officer Doyle gives it a parking ticket. It does not pay. It takes a loaf of bread and gives back a perfect copy of Tank.
+    - Now there are more and more Tanks, all baking, all scared of each other. The saucer copies everything it takes. Cliff really does not want it to take him, because two of him would be hard to explain.
+    - Cliff gives the saucer the one thing that cannot be copied, Granny Pearl's recipe, because nobody can read it. It leaves to think about it. The town is saved by the parking ticket, says Officer Doyle.
+- n: 8
+  title: Vampire SCHOOL PHOTO Goes Wrong 📸🧛
+  star: tv
+  who: [pip, rosa, mayor, mei]
+  places: [townhall, castle]
+  chapters:
+    - The town takes one big photo of everybody, and vampires do not show up in photos. Cliff has said no to it for forty years, and he has run out of excuses.
+    - Mei's new camera is so good it finds everything that is hidden. It finds the mayor's sandwich, Officer Doyle's teddy bear, a monster behind the curtain. Pip makes sure Cliff stands in the middle.
+    - The photo is ready and there is a floating suit in it with nobody inside. Cliff needs one explanation in ten seconds. He wins a prize for best costume. Pip lies down on the floor.
+- n: 9
+  title: The Moon FELL on Our Town 🌕😳
+  star: moon
+  who: [howard, mei, mayor, pearl]
+  places: [street, castle]
+  chapters:
+    - The moon comes loose and lands softly on the square, and it has a face and opinions. Howard the werewolf follows it into town like a fan.
+    - Without a moon up there nothing works, the sea is late, the owls are awake at lunch, and Cliff cannot sleep. The moon likes it here. It wants a small flat with a view.
+    - Cliff has to throw the moon back up without anybody seeing how strong he is, so he says it was the wind and a very good trampoline. It is a bit crooked now. The town thanks the trampoline.
+- n: 10
+  title: 100 Monsters at ONCE 👹😱
+  star: monster
+  who: [howard, linda, greg, pip]
+  places: [street, townhall]
+  chapters:
+    - Every monster Cliff ever stopped comes back on the same night, with a sign. They have formed a club. The town has never seen a parade before and waves at them.
+    - The monsters want to know who keeps stopping them, and they ask every person in town. Everybody says it was me. Pip says the truth and nobody listens, not even the monsters.
+    - Cliff has to stand up in front of a hundred monsters and explain that he only did it because the town was asleep. They like him. They leave quietly at ten. In the morning the mayor thanks himself, and for the first time Cliff is tired of it.
+- n: 11
+  title: Our Hero Just MOVED Away 🧳😢
+  star: bus
+  who: [tank, mayor, pearl, gus]
+  places: [street, castle]
+  chapters:
+    - Cliff packs his coffin, his cape and nineteen bottles of tomato juice. He tells everybody he is going to visit an aunt. Nobody understands why the town feels so nervous when he waits at the bus stop.
+    - Every person in town has one small reason why he cannot leave today. Granny Pearl gives him a jumper with three arms. Tank cries into a cake. The bus driver, Gus, has been waiting for two hours and does not ask.
+    - The bus drives away. Forty seconds later the first monster comes out from behind the fountain, looks left, looks right, and calls the others. Nobody is coming to help. The town claps, it thinks this is a show.
+- n: 12
+  title: New Town Is UPSIDE DOWN 🙃🏠
+  star: sock
+  who: [nettle, gus]
+  places: [newtown, stage]
+  chapters:
+    - Cliff arrives in Oddly, where one house is upside down, the trees float and the town is very proud of a giant sock. Mayor Nettle welcomes him, and asks him if he has paid for the air.
+    - Cliff tries to be normal in a town where normal is strange. Everybody here walks backwards on Tuesdays and talks to the sock. His cape is the most boring thing anybody has ever seen, and he is a little hurt.
+    - At night the giant sock wakes up. It is looking for the other one. Nobody in Oddly is surprised, and Cliff has to find a foot big enough to explain it to.
+- n: 13
+  title: Town WITHOUT Its Hero 😬💥
+  star: slime
+  who: [mayor, doyle, tank, pip]
+  places: [street, townhall]
+  chapters:
+    - Back in Quietville the slime returns, and this time nobody stops it by accident. The mayor says his plan always works. His plan is to wait. It has never been this quiet.
+    - The town makes its own hero team. Officer Doyle arrests the slime, Tank throws bread at it, and the mayor holds a meeting inside of it. Pip says they need Cliff, and everybody says who, the man with the soup.
+    - Pip writes a letter to Cliff and puts it on the night bus. It arrives in Oddly in the mouth of a pigeon. Cliff reads it, sighs, and turns into a very small bat.
+- n: 14
+  title: One Vampire, TWO Towns 🧛🚌
+  star: bus
+  who: [gus, nettle, mayor]
+  places: [newtown, street]
+  chapters:
+    - Cliff now lives in Oddly and secretly saves Quietville, forty minutes away by bus. He has two excuses, two timetables and one cape. On the first night both towns are attacked at the same time.
+    - He stops one monster, runs for the bus, stops the other one, runs back, and starts mixing them up. He tells the slime it is late for work and tells the werewolf to put back the bank.
+    - He has the best idea of his life, he puts both monsters on the same bus and gets off. Gus drives them around until morning and they become friends. Both towns thank the timetable.
+- n: 15
+  title: Pumpkin Won the ELECTION 🎃🗳️
+  star: pumpkin
+  who: [mayor, rosa, doyle, pearl]
+  places: [townhall, street]
+  chapters:
+    - Quietville votes for a new mayor and a pumpkin wins, because it promised nothing and kept the promise. Mayor Biggs asks for the votes to be counted again, by him.
+    - The pumpkin turns out to be a real monster, and its first law is that everybody must have a candle in their head. It is very popular. Cliff has to campaign against a vegetable without anybody asking about his own birthday.
+    - Cliff beats the pumpkin in the big debate by asking it one very simple question, what is inside of you. Mayor Biggs wins again with two votes. One of them was the pumpkin's.
+- n: 16
+  title: Zombie Only Eats SALAD 🧟🥗
+  star: tomato
+  who: [doug, tank, pearl, mei]
+  places: [bakery, castle]
+  chapters:
+    - A zombie called Doug comes to town and moans one word, and everybody runs. The word was lettuce. He eats every garden in Quietville, slowly and with a napkin.
+    - He wants tomatoes, and the only tomatoes left in town are in Cliff's fridge. Cliff has two hundred bottles and has never explained why. Mei builds a scarecrow that is scared of crows.
+    - Cliff has to choose between his breakfast and the town. He plants the ugliest garden in the world in one night, and it is all for Doug. The town thanks the rain. It did not rain.
+- n: 17
+  title: The Giant HAMSTER Is Loose 🐹😱
+  star: hamster
+  who: [mei, doyle, rosa, pip]
+  places: [street, townhall]
+  chapters:
+    - Mei wanted to make one hamster a little happier. Now it is as big as the bank, and it is rolling through the town in the clock from the clock tower.
+    - The hamster puts things in its cheeks, first the benches, then the traffic light, then Officer Doyle, who keeps giving orders from inside. Everybody in town agrees it is still cute.
+    - Cliff builds the biggest wheel in the world and has to run in it himself to show how it works. The hamster now makes all the light in town. The mayor turns on the lamp and says, you're welcome.
+- n: 18
+  title: SPAGHETTI Monster Runs Our Town 🍝👑
+  star: squid
+  who: [tank, mayor, nettle]
+  places: [newtown, bakery]
+  chapters:
+    - A pink squid opens a restaurant in Oddly and there is only one thing on the menu, and it never ends. People have been eating the same spaghetti since Monday. It is the same one spaghetti.
+    - Everybody who finishes a plate starts working for the squid. Tank comes on the bus to help and is made head chef by accident. The squid has eight arms and eight complaints.
+    - Cliff finds the other end of the spaghetti, it is in Quietville, in the mayor's kitchen. He makes a knot in it. Both towns are now tied together and get used to it.
+- n: 19
+  title: Everybody Switched SHADOWS 👤🔄
+  star: bat
+  who: [pearl, doyle, mei, pip]
+  places: [street, castle]
+  chapters:
+    - In the morning everybody has the shadow of somebody else. Granny Pearl's shadow does push-ups. Cliff's problem is bigger, he never had a shadow, and now he has Officer Doyle's.
+    - The shadows start doing what they want, and Officer Doyle's shadow tries to arrest Cliff all day. The real Officer Doyle has a shadow shaped like a bat, and Pip has finally got proof.
+    - Cliff catches all the shadows with one lamp and a bed sheet, and gives them back in the wrong order, then the right one. Pip's proof runs away when he turns on the light.
+- n: 20
+  title: The Tooth Wants REVENGE 🦷😤
+  star: tooth
+  who: [rosa, tank, mayor, howard]
+  places: [castle, street]
+  chapters:
+    - Cliff loses one of his fangs in a very hard piece of bread. By midnight it has grown as big as a car, it has a face, and it is angry about the last 300 years.
+    - The tooth tells everybody in town it knows a secret, and sells tickets. Cliff talks with a whistle now and has to stop it while saying as few words with an S as possible.
+    - Cliff says sorry to his own tooth, for the first time, and promises to floss. It goes back in. It is a bit crooked. The mayor thinks the secret was about him and tells everybody his real age.
+- n: 21
+  title: It's RAINING Pigeons Again 🐦☔
+  star: pigeon
+  who: [pearl, doyle, nettle, gus]
+  places: [newtown, street]
+  chapters:
+    - In Oddly it rains pigeons every Thursday, and people have special umbrellas. This Thursday it does not stop. The pigeons have started to pay rent.
+    - The pigeons take over bus 13 and fly it to Quietville, with Gus still driving. Granny Pearl says hello to all of them by name. She is right about every name.
+    - Cliff speaks a little bird, because of the bat, but his accent is terrible and he promises them the wrong thing. The pigeons are happy. Quietville now has a pigeon in the police.
+- n: 22
+  title: Potion Made Me TINY 🧪🐜
+  star: cauldron
+  who: [mei, tank, pip, linda]
+  places: [bakery, castle]
+  chapters:
+    - Mei's new soup makes everybody who tastes it change size, and the whole town had lunch. Tank is as small as a cookie. Granny's cat is as big as the bakery.
+    - Cliff did not eat the soup, he said he was full, and now he is the only normal one and everybody looks at him. Linda the mummy comes in for her usual and gets much, much longer.
+    - Cliff has to make a second soup without knowing the recipe, and the last ingredient is something that is exactly the right size. It is Pip. Everybody goes back to normal, except one very proud cookie.
+- n: 23
+  title: The Statue Came ALIVE 🗿😳
+  star: statue
+  who: [mayor, rosa, pip, doyle]
+  places: [street, townhall]
+  chapters:
+    - The statue of the mayor climbs down at midnight. It has stood on the square every night, and it has seen everything that Cliff did. It wants to tell the truth.
+    - The statue is very slow and it starts its story at the beginning, in the year it was a rock. Everybody comes to listen. Cliff has about two hours before it gets to him. The mayor thinks it is a speech about him.
+    - Cliff asks the statue what it would like more than the truth, and it wants to sit down, just once. He carries it a chair. It promises to say nothing and says, nice coat. Pip screams into a pillow.
+- n: 24
+  title: Both Towns Meet, It's CHAOS 💥🤝
+  star: monster
+  who: [mayor, nettle, howard, pip]
+  places: [street, newtown]
+  chapters:
+    - Quietville and Oddly have a big football match against each other, and neither town knows the rules. Everybody Cliff has ever lied to is in the same place at the same time.
+    - All the monsters come to watch, and they brought snacks. Two mayors want to thank the hero who saves their town every night, and they start to describe him. It is the same coat.
+    - The spotlight goes on Cliff. He has one second. Every monster in the stands stands up and says, it was me. Both towns clap. Nobody knows. On the bus home Gus says, good night, bat, and never talks about it again.
