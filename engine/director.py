@@ -245,7 +245,7 @@ def build(story: dict) -> tuple[str, list[dict]]:
     """(the script as text, the shot list)"""
     text, shots, spoken, place = [f"TITLE: {story['title']}", ""], [], -1, "street"
     rooms = [p for p in _list(story.get("places")) if p in PLACES and p != "castle"] or ["street", "townhall", "bakery"]      # nobody walks into Cliff's castle by accident
-    since, moved = 0, None
+    since, moved, night = 0, None, False
     n = 0
     for beat in story["beats"]:
         pictures = [x for x in _list(beat.get("shots")) if isinstance(x, dict)] or _own_pictures(beat, n)
@@ -267,7 +267,11 @@ def build(story: dict) -> tuple[str, list[dict]]:
             if since >= 7 and who == "narrator" and k == 0 and len(rooms) > 1:
                 moved = rooms[(rooms.index(moved or asked) + 1) % len(rooms)] if (moved or asked) in rooms else rooms[0]
                 since = 0
+            elif since >= 7 and who == "narrator" and k == 0:
+                night, since = not night, 0                    # the whole story is in one place: then it gets dark, and later light again
             place, since = asked, since + 1
+            if night:
+                raw = {**raw, "night": True}
             if moved:
                 raw = {**raw, "place": moved}
             s = shot(raw, who, n, moved or place)
