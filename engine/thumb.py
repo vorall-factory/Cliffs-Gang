@@ -47,7 +47,7 @@ def scariest(shots: list[dict], story: dict) -> dict:
     outside = top["place"] in ("street", "newtown", "yard")
     home = next(h for h in director.PLACES.values() if h["place"] == (top["place"] if outside else "stage"))
     z, side = home["z"], home["side"]
-    s: dict = {"place": home["place"], "clean": 1, "color": DARK[sum(map(ord, story["title"])) % len(DARK)]}
+    s: dict = {"place": home["place"], "clean": 1, "color": DARK[int(story.get("place") or sum(map(ord, story["title"]))) % len(DARK)]}
     who = top.get("who") or {}
     monsters = [n for n in who if n in MONSTERS]
     star = story.get("star")
@@ -71,7 +71,7 @@ def scariest(shots: list[dict], story: dict) -> dict:
         if q.get("count", 1) > 6:
             s["props"].append({"thing": q["thing"], "face": "evil", "count": 14, "as": "crowd", "size": 0.45, "at": [0.3, round(z - 0.2 * side, 2)]})
         on.append("prop0")
-    if "kevin" in top and not monsters:
+    if "kevin" in top and not monsters and not s.get("props"):
         s["kevin"] = {"at": [0.5, z - 1.4 * side], "size": 0.8, "eyes": "huge"}
         on.append("kevin")
     s |= {"light": "night", "scary": 1, "cam": {"on": on, "size": "full", "push": 0, "dx": -0.13, "zoom": 0.86, "yaw": -0.22, "pitch": -0.06, "fov": 46, "side": 0}, "on": 0, "at": 0}
@@ -115,18 +115,18 @@ def silliest(shots: list[dict], story: dict) -> dict:
     z = home["z"]
     face, thing_face = [("star", "huge"), ("grin", "dizzy"), ("dizzy", "star"), ("shock", "happy")][pick % 4]
     face, thing_face = his_face or face, its_face or thing_face
-    s: dict = {"place": "stage", "clean": 1, "color": BRIGHT[pick % len(BRIGHT)], "who": {one: {**look, "at": [-0.62 if star else 0, z + 0.35], "face": face, "do": ("cheer", "shrug", "cheeks", "point")[pick % 4]}}}
+    s: dict = {"place": "stage", "clean": 1, "color": BRIGHT[int(story.get("place") or pick) % len(BRIGHT)], "who": {one: {**look, "at": [-0.62 if star else 0, z + 0.35], "face": face, "do": ("cheer", "shrug", "cheeks", "point")[pick % 4]}}}
     on = [one]
     if star:
         s["props"] = [{"thing": star, "face": thing_face, "size": 2.3 if one in director.ADULTS else 1.7, "at": [0.62, z - 0.75]}]
         if many:
-            s["props"].append({"thing": star, "face": "happy", "count": 12, "as": "crowd", "size": 0.42, "at": [0.2, z + 0.15]})
+            s["props"].append({"thing": star, "face": thing_face, "count": 12, "as": "crowd", "size": 0.42, "at": [0.2, z + 0.15]})
         on.append("prop0")
     elif len(others) > 1:
         two = next(n for n in others if n != one)
         s["who"][one]["at"][0], s["who"][two] = -0.55, {"at": [0.6, z], "face": "flat", "do": "hips"}
         on.append(two)
-    s |= {"cam": {"on": on, "size": "full", "push": 0, "dx": -0.2 if star else 0.05, "zoom": 0.99, "yaw": -0.22, "pitch": -0.06, "fov": 46, "side": 0}, "on": 0, "at": 0}
+    s |= {"cam": {"on": on, "size": "full", "push": 0, "dx": -0.16 if star else 0.05, "zoom": 0.94, "yaw": -0.22, "pitch": -0.06, "fov": 46, "side": 0}, "on": 0, "at": 0}
     return s
 
 

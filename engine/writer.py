@@ -226,7 +226,7 @@ THUMBNAIL = """THE THUMBNAIL is SCARY or SILLY. Ask what makes somebody click on
 - SCARY when something bad is about to happen: it eats, chases, grows, traps them, counts down, or nobody knows what it is. "Town Eaten By SLIME", "NEVER Open This Coffin".
 - SILLY when the title is a joke: the thing is a pet, polite, sick, has a job, or is in the wrong place. "Turkey Is MAYOR Now", "Our Werewolf Works in an OFFICE".
 - SILLY when this Short is the happy ending and they win. "The Slime Said SORRY".
-Who is in it: whoever has the funniest reason to be there, not the main character unless it happens to that person. The faces tell the joke: a sick thing is dizzy, somebody who won has star eyes, somebody who does not understand anything has dot eyes."""
+Who is in it: if the title is about a person (the uncle, the teacher, Dad), it is that person. Otherwise whoever has the funniest reason to be there, not the main character unless it happens to that person. The faces tell the joke: a sick thing is dizzy, somebody who won has star eyes, somebody who does not understand anything has dot eyes."""
 
 
 def thumbnail(story: dict, who: list[str]) -> dict:
