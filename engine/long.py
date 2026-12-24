@@ -30,10 +30,14 @@ FF = review.FFMPEG
 
 
 def choose(shorts: list[dict]) -> list[dict]:
-    """8 to 10 minutes of different stories, the most watched first. Two parts of the same story never come together."""
+    """8 to 10 minutes of different stories, the most watched first. Two parts of the same story only when there is nothing else."""
     best, picked, total = sorted(shorts, key=lambda s: -s.get("views", 0)), [], 0
     for s in best:
         if total + s["seconds"] <= LONGEST and s["title"] not in {p["title"] for p in picked} and s["story"] not in {p["story"] for p in picked}:
+            picked.append(s)
+            total += s["seconds"]
+    for s in best:                                                 # a young channel: then another part of a story may come along, too
+        if total < SHORTEST and total + s["seconds"] <= LONGEST and s["title"] not in {p["title"] for p in picked}:
             picked.append(s)
             total += s["seconds"]
     return picked if total >= SHORTEST else []
@@ -150,7 +154,7 @@ def main(only_try: bool = False) -> int:
             break
         found = [s for s in found if s not in gone]
     if not picked:
-        print(f"[long] {len(found)} Shorts are ready, that is not enough for {SHORTEST // 60} minutes yet")
+        print(f"[long] {len(found)} Shorts are ready, {sum(f['seconds'] for f in found) / 60:.1f} minutes, that is not enough for {SHORTEST // 60} yet")
         return 0
     file = out("long.mp4")
     starts = join([files[s["key"]] for s in picked], file)
