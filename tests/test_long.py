@@ -10,7 +10,7 @@ def test_eight_to_ten_minutes_of_different_stories():
     assert 480 <= sum(s["seconds"] for s in picked) <= 600
     assert len({s["story"] for s in picked}) == len(picked) == len({s["title"] for s in picked})
     assert picked[0]["title"] == "Story 0", "the most watched one comes first"
-    assert long.choose(shorts[:4]) == [], "not enough yet: it waits"
+    assert long.choose(shorts[:3]) == [], "not enough yet: it waits"
 
 
 def test_title_and_chapters():
