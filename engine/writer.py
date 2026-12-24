@@ -229,6 +229,24 @@ THUMBNAIL = """THE THUMBNAIL is SCARY or SILLY. Ask what makes somebody click on
 Who is in it: whoever has the funniest reason to be there, not the main character unless it happens to that person. The faces tell the joke: a sick thing is dizzy, somebody who won has star eyes, somebody who does not understand anything has dot eyes."""
 
 
+def thumbnail(story: dict, who: list[str]) -> dict:
+    """Asked for every Short, after it is written: scary or silly, who is in it, and which faces."""
+    if story.get("thumb") in ("scary", "silly"):
+        return story
+    said = " ".join(str(b.get("say") or b.get("action")) for b in story["beats"])
+    try:
+        out = _ask(f"""{THUMBNAIL}
+
+TITLE: {story['title']}
+WHAT HAPPENS: {story.get('tells') or story.get('idea')}
+THE WORDS: {said[:3500]}
+PEOPLE: {', '.join(w for w in who if w in director.PEOPLE)}
+Return JSON: {{"thumb": "scary or silly", "thumb_who": "one of the people", "thumb_face": "his face, one of: {', '.join(director.FACES)}", "thing_face": "the face of the {story.get('star') or 'thing'}, one of: happy, star, dizzy, flat, huge, dot"}}""", light=True, temperature=0.4, key="thumb")
+    except RuntimeError:
+        return story                                               # then engine/thumb.py decides from the pictures
+    return story | {k: str(out.get(k) or "").strip().lower() for k in ("thumb", "thumb_who", "thumb_face", "thing_face")}
+
+
 def _mix(stories: list[dict]) -> list[dict]:
     """Three Shorts of one story are next to each other on the channel: never three dark thumbnails of the same thing in a row."""
     if len(stories) == 3 and all(s.get("thumb") == "scary" for s in stories):
@@ -512,7 +530,7 @@ def write(lengths: list[int], done: list[str], story: dict, tries: int = 3) -> l
             for s, sec in zip(stories, lengths):
                 if bad := problems(s, sec):
                     raise RuntimeError(f"\"{s.get('title')}\": " + "; ".join(bad))
-            stories = _mix([picture(s) for s in stories])
+            stories = _mix([thumbnail(picture(s), who) for s in stories])
             for s in stories:
                 print(f"[writer] \"{s['title']}\" - {_words(s['beats'])} words, {len(s['beats'])} beats", flush=True)
             return stories
