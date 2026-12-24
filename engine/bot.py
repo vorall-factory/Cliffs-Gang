@@ -143,15 +143,15 @@ def upload(memory: Memory, day: str, place: int, at: dt.datetime, story: dict, f
     if bad := [] if story.get("fixed") else titles.problems(story["title"]):
         raise SystemExit(f"[bot] the title breaks the rules: {bad}")
     yt = google_io.YouTube("YT_REFRESH_TOKEN")
-    if story.get("instead"):
-        yt.hide(story["instead"])
-        print("[bot] the version from before is hidden")
-    there = yt.video_at(at, 4)
+    there = None if story.get("instead") else yt.video_at(at, 4)
     if there and there["title"] != story["title"]:                  # another Short is already at that minute
         there = None
     vid = there["id"] if there else yt.upload(file, {"title": story["title"], "description": describe(story)}, at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                               category_id="24", notify=False)
     memory.write(f"done_{day}_{place:02d}.json", {"title": story["title"], "video": vid, "at": at.isoformat(), "seconds": seconds})
+    if story.get("instead"):                                        # only now, so the channel never misses a Short
+        yt.hide(story["instead"])
+        print("[bot] the version from before is hidden")
     print(f"[bot] on YouTube: \"{story['title']}\" goes public {at:%a %b %d %I:%M %p}")
 
 
@@ -329,7 +329,10 @@ def finish(day: str, place: int) -> int:
     try:
         upload(memory, day, place, at, story, file, seconds)
     except google_io.NoRoom:
-        keep(memory, day, place, story, file, seconds)
+        if story.get("instead"):
+            print("[bot] YouTube takes no more videos today: the version from before goes out")
+        else:
+            keep(memory, day, place, story, file, seconds)
     return 0
 
 
