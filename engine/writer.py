@@ -234,7 +234,7 @@ Plan ONE short cartoon. TOPIC: "{story.get('title', '')}". IT TELLS EXACTLY THIS
 Give {2 * n} steps. Everything above is in them, in that order, nothing left out. Every step is one clear thing we SEE happen, and it happens BECAUSE of the step before.
 Do not bring in any new creature, machine, food or place that is not in the topic. Make it bigger and sillier with what is already there: more of it, the wrong size, the wrong job, somebody taking it too seriously.
 The first step shows the crazy thing of THIS Short already happening (its beginning, not its end). If something grows or counts up, we see it go up step by step. The last step is the ending described above, with a last laugh that comes from an earlier step.
-Return JSON: {{"idea": "this Short in one sentence, for somebody who has not seen it", "star": "the ONE thing we see the most, from: {', '.join(director.THINGS)}", "star_many": true or false, "steps": ["...", ...]}}""", temperature=0.8, key="steps")
+Return JSON: {{"idea": "this Short in one sentence, for somebody who has not seen it", "star": "the ONE thing we see the most, from: {', '.join(director.THINGS)}", "star_many": true or false, "thumb": "scary if this Short has something creepy or dangerous in it, silly if it is mostly ridiculous (one of the two words)", "steps": ["...", ...]}}""", temperature=0.8, key="steps")
     steps = [str(x) for x in plan.get("steps") or [] if x][:2 * n]
     if len(steps) < n:
         raise RuntimeError("the plan is not complete")
@@ -260,7 +260,7 @@ Return JSON: {{"beats": [{{"who": "narrator", "say": "one or two short sentences
         if len(new) < 3:
             raise RuntimeError("a scene is missing")
         beats += new
-    return {"title": str(story.get("title") or ""), "idea": str(plan.get("idea") or chapter), "star": str(plan.get("star") or ""), "star_many": plan.get("star_many") is True, "tells": chapter, "beats": beats}
+    return {"title": str(story.get("title") or ""), "idea": str(plan.get("idea") or chapter), "star": str(plan.get("star") or ""), "star_many": plan.get("star_many") is True, "thumb": str(plan.get("thumb") or "").strip().lower(), "tells": chapter, "beats": beats}
 
 
 def _stories(out: dict, n: int) -> list[dict]:

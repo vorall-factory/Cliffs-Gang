@@ -52,4 +52,4 @@ Cliff is a vampire and a good one. When monsters come to town he stops them, and
 - The bot follows the topics he chose, from the first line to the last. Nothing random is added to fill the time.
 - Titles are his topics.
 - The tenth Short of the day is one of his 500 ideas.
-- The thumbnail is the SCARIEST moment of the story, in the dark, with somebody terrified in it. Not the main character every time (`engine/thumb.py`).
+- The thumbnail is SCARY or SILLY, whatever fits the story best (the bot decides). Scary: in the dark, the thing is awake and somebody is terrified. Silly: bright colors, somebody turned into something or a far too big thing that is very pleased. Not the main character every time (`engine/thumb.py`).
