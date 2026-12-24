@@ -296,7 +296,7 @@ const MAKE = {
   },
   // ---------- monsters and other visitors
   slime(g) {
-    put(ball, 0x6fe04a, 0, 0.36, 0, 0.52, 0.46, 0.46, g, { roughness: 0.08, transparent: true, opacity: 0.94 });
+    put(ball, 0x6fe04a, 0, 0.36, 0, 0.52, 0.46, 0.46, g, { roughness: 0.14 });
     for (let i = 0; i < 9; i++) put(ball, 0x5fd03c, 0.46 * Math.cos(i * 0.7), 0.05, 0.4 * Math.sin(i * 0.7), 0.16, 0.07, 0.16, g, { roughness: 0.08 });
     for (const [x, y, k] of [[-0.24, 0.66, 0.07], [0.2, 0.74, 0.05], [0.32, 0.5, 0.06]]) put(ball, 0xb8ff94, x, y, 0.22, k, k, k * 0.6, g, { roughness: 0.05 });
     return [0.38, 0.46, 0.56];

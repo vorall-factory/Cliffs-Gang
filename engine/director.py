@@ -186,7 +186,7 @@ def shot(raw: dict, speaker: str, n: int, before: str) -> dict:
         s["color"] = STAGE[n % len(STAGE)]
     if text := re.sub(r"[^\w\s$%+\-!?.,'=&]", "", str(raw.get("text") or "")).strip().upper():
         if len(text) <= 16:
-            s["words"] = [[text, 205, STICKER[n % len(STICKER)], 0.1, min(170, int(1500 / max(6, len(text))))]]
+            s["words"] = [[text, 205, "#6df06a" if "AURA" in text and "-" not in text else "#ff4f45" if "AURA" in text else STICKER[n % len(STICKER)], 0.1, min(170, int(1500 / max(6, len(text))))]]
     if raw.get("night") and place != "castle":
         s["light"] = "night"
     special = str(raw.get("special") or "").lower()
@@ -244,7 +244,7 @@ def _own_pictures(beat: dict, n: int) -> list[dict]:
 def build(story: dict) -> tuple[str, list[dict]]:
     """(the script as text, the shot list)"""
     text, shots, spoken, place = [f"TITLE: {story['title']}", ""], [], -1, "street"
-    rooms = [p for p in _list(story.get("places")) if p in PLACES] or ["street", "bakery", "castle"]
+    rooms = [p for p in _list(story.get("places")) if p in PLACES and p != "castle"] or ["street", "townhall", "bakery"]      # nobody walks into Cliff's castle by accident
     since, moved = 0, None
     n = 0
     for beat in story["beats"]:

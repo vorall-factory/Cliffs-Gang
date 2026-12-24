@@ -34,6 +34,9 @@ export function captions(t, y) {
   g.font = `900 ${fs}px Montserrat`;
   g.textBaseline = "middle";
   g.textAlign = "left";
+  // a very long word gets smaller, so it is never cut off at the edge
+  const widest = Math.max(...c.ws.map((q) => g.measureText(q[0].toLowerCase()).width));
+  if (widest > W * 0.86) g.font = `900 ${(fs = Math.floor((fs * W * 0.86) / widest))}px Montserrat`;
   const sp = 26,
     rows = [];
   let row = [],

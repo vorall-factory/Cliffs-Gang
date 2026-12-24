@@ -120,8 +120,13 @@ const skyA = sky(A, "#3f9df5", "#d6f0ff");
   box(2.8, 0.3, 2.6, 0, 6.7, 0, 0x7a4a3a, w);
   for (let i = 0; i < 4; i++) box(2.3 - i * 0.55, 0.5, 2.1 - i * 0.5, 0, 7.05 + i * 0.48, 0, 0xc24d42, w);
   box(1.5, 1.5, 0.1, 0, 5.5, 1.12, 0xffffff, w, 0.3);
-  box(0.1, 0.55, 0.05, 0, 5.7, 1.2, 0x23262f, w);
-  box(0.42, 0.1, 0.05, 0.17, 5.47, 1.2, 0x23262f, w);
+  for (let i = 0; i < 12; i++) box(i % 3 ? 0.05 : 0.09, i % 3 ? 0.05 : 0.09, 0.04, 0.58 * Math.sin(i * 0.5236), 5.5 + 0.58 * Math.cos(i * 0.5236), 1.18, 0x5a5f70, w, 0.015);
+  for (const [a, l, k] of [[-1.05, 0.34, 0.1], [0.95, 0.48, 0.07]]) {
+    // ten past ten
+    const q = box(k, l, 0.05, (l / 2) * Math.sin(a), 5.5 + (l / 2) * Math.cos(a), 1.2, 0x23262f, w);
+    q.rotation.z = -a;
+  }
+  box(0.13, 0.13, 0.07, 0, 5.5, 1.21, 0xc24d42, w, 0.05);
   box(1.2, 2.0, 0.1, 0, 1.0, 1.12, 0x5f3a24, w);
   // a fountain, lamps, trees and the sign
   const f = at(new T.Group(), 0, 0, -4.3, A);
