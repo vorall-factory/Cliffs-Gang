@@ -36,6 +36,12 @@ def now() -> dt.datetime:
     return dt.datetime.now(NY)
 
 
+def first_moment() -> dt.datetime:
+    """When posting begins: a day, or a day and an hour (New York time)."""
+    start = CONFIG["posting"]["from"]
+    return start.replace(tzinfo=NY) if isinstance(start, dt.datetime) else dt.datetime.combine(start, dt.time(0), NY)
+
+
 def code(day: dt.date) -> str:
     return day.strftime("%y%m%d")
 
@@ -214,7 +220,7 @@ def plan() -> int:
         print("[bot] posting is off in config.yaml: nothing to plan")
         return 0
     busy, failed, begun, started, no_room = working(), [], 0, now(), full(memory)
-    start = max(now() + TOO_LATE, dt.datetime.combine(CONFIG["posting"]["from"], dt.time(0), NY))
+    start = max(now() + TOO_LATE, first_moment())
     for day, place, at, seconds in slots(start, now() + AHEAD):
         name = f"{day} {place:02d}"
         if f"done_{day}_{place:02d}.json" in memory.names:
@@ -332,7 +338,7 @@ def watch() -> int:
     if not CONFIG["posting"]["active"]:
         return 0
     memory = Memory()
-    soon = [f"{d} {p:02d}" for d, p, at, _ in slots(max(now(), dt.datetime.combine(CONFIG["posting"]["from"], dt.time(0), NY)), now() + dt.timedelta(hours=4)) if f"done_{d}_{p:02d}.json" not in memory.names]
+    soon = [f"{d} {p:02d}" for d, p, at, _ in slots(max(now(), first_moment()), now() + dt.timedelta(hours=4)) if f"done_{d}_{p:02d}.json" not in memory.names]
     print(f"[watch] next 4 hours: {'all ready' if not soon else 'not ready yet: ' + ', '.join(soon)}")
     out_now = [n for n in (f"done_{d}_{p:02d}.json" for d, p, _, _ in slots(now() - dt.timedelta(hours=14), now() - dt.timedelta(minutes=10))) if n in memory.names]
     if out_now:

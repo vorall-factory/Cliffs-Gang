@@ -216,3 +216,17 @@ def test_the_thumbnail_style_fits_the_story():
     s = thumb.best([director.shot({}, who, 0, next(iter(director.PLACES)))], story)
     assert list(s["who"]) == [who] and s["who"][who]["face"] == "dizzy" and s["props"][0]["face"] == "star" and "scary" not in s
     assert thumb.best([director.shot({}, who, 0, next(iter(director.PLACES)))], story | {"thumb": "scary"})["scary"]
+
+
+def test_the_first_day_can_begin_in_the_afternoon(pretend, monkeypatch):
+    """Posting begins at 3 PM: the first story starts there, from its first chapter."""
+    monkeypatch.setitem(CONFIG, "posting", CONFIG["posting"] | {"from": dt.datetime(2026, 12, 24, 15, 0)})
+    monkeypatch.setattr(bot, "now", lambda: dt.datetime(2026, 12, 24, 9, 0, tzinfo=bot.NY))
+    bot.plan()
+    assert STARTED[0] == ("261224", 4) and pretend[0][1]["n"] == 1
+    assert not any(n.startswith(("story_261224_01", "story_261224_02", "story_261224_03")) for n in FILES)
+
+
+def test_nobody_says_the_same_line_twice():
+    beats = [{"who": "narrator", "say": "A slime!"}, {"who": "narrator", "say": "It ate the bus."}, {"who": "narrator", "say": "A slime."}, {"action": "It burps."}]
+    assert len(writer._once(beats)) == 3

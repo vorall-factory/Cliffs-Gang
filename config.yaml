@@ -14,8 +14,8 @@ post_times:            # New York time. The parts of one story go out in order, 
 post_to: [youtube]     # nowhere else
 
 posting:
-  active: false            # nothing is posted before Jimmy has seen a video and says start
-  from: 2026-12-25       # the first day
+  active: true             # Jimmy said "start cliff" on Dec 24, 2026: the bot posts by itself. false = nothing is posted
+  from: 2026-12-24 15:00:00       # the first Short (the start of story 1)
   hours_ahead: 30        # how early the videos are made
   at_once: 3             # videos GitHub makes at the same time (4 machines each; the other bots of this account need some too)
   email: jimmy@voralltech.com

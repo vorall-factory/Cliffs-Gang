@@ -265,7 +265,7 @@ def _scenes(seconds: int, story: dict, chapter: str, around: str, who: list[str]
 
 Plan ONE short cartoon. TOPIC: "{story.get('title', '')}". IT TELLS EXACTLY THIS: {chapter}{around}
 Give {2 * n} steps. Everything above is in them, in that order, nothing left out. Every step is one clear thing we SEE happen, and it happens BECAUSE of the step before.
-Do not bring in any new creature, machine, food or place that is not in the topic. Make it bigger and sillier with what is already there: more of it, the wrong size, the wrong job, somebody taking it too seriously.
+Do not bring in any new creature, machine, food or place that is not in the topic. Never say what color the main thing is. Make it bigger and sillier with what is already there: more of it, the wrong size, the wrong job, somebody taking it too seriously.
 The first step shows the crazy thing of THIS Short already happening (its beginning, not its end). If something grows or counts up, we see it go up step by step. The last step is the ending described above, with a last laugh that comes from an earlier step.
 {THUMBNAIL}
 Return JSON: {{"idea": "this Short in one sentence, for somebody who has not seen it", "star": "the ONE thing we see the most, from: {', '.join(director.THINGS)}", "star_many": true or false, "thumb": "scary or silly", "thumb_who": "who is in the thumbnail", "thumb_face": "his face, from: {', '.join(director.FACES)}", "thing_face": "the face of the star, from: happy, star, dizzy, flat, huge, dot", "steps": ["...", ...]}}""", temperature=0.8, key="steps")
@@ -293,7 +293,7 @@ Return JSON: {{"beats": [{{"who": "narrator", "say": "one or two short sentences
         new = _clean(out.get("beats"))
         if len(new) < 3:
             raise RuntimeError("a scene is missing")
-        beats += new
+        beats = _once(beats + new)
     return {"title": str(story.get("title") or ""), "idea": str(plan.get("idea") or chapter), "star": str(plan.get("star") or ""), "star_many": plan.get("star_many") is True, **{k: str(plan.get(k) or "").strip().lower() for k in ("thumb", "thumb_who", "thumb_face", "thing_face")}, "tells": chapter, "beats": beats}
 
 
@@ -385,6 +385,17 @@ Return JSON in exactly the same shape: {{"stories": [{{"title": "...", "idea": "
             for old, new, g in zip(stories, better, goals)]
 
 
+def _once(beats: list[dict]) -> list[dict]:
+    """Nobody says the same sentence twice in one Short."""
+    seen, out = set(), []
+    for b in beats:
+        key = _bare(b.get("say") or b.get("action") or "")
+        if key not in seen:
+            out.append(b)
+        seen.add(key)
+    return out
+
+
 def resize(story: dict, seconds: int, who: list[str], idea: str, used: list[str]) -> dict:
     """The light model is good at this: a few more jokes, or a few lines less, until the length is right."""
     goal = round((seconds - 4) * WORDS_A_SECOND)
@@ -423,7 +434,7 @@ Return JSON: {{"title": "...", "after": 9, "scene": [{{"who": "pearl", "say": ".
             beats = [b for i, b in enumerate(beats) if i not in cut]
         title = str(out.get("title") or "")
         ok = name and not titles.problems(title) and not any(_same(title, u) for u in used)
-        story = {**story, "beats": _clean(beats), "title": title if ok else story["title"]}
+        story = {**story, "beats": _once(_clean(beats)), "title": title if ok else story["title"]}
     return story
 
 
@@ -523,6 +534,7 @@ def write(lengths: list[int], done: list[str], story: dict, tries: int = 3) -> l
             for s, sec in zip(stories, lengths):
                 said = {_bare(b["say"]) for r in ready for b in r["beats"] if b.get("say")}
                 s = {**s, "beats": [b for b in tired(only(s["beats"], who, idea)) if not b.get("say") or _bare(b["say"]) not in said]}      # no joke twice
+                s["beats"] = _once(s["beats"])
                 ready.append(resize(s, sec, who, idea, [r["title"] for r in ready] + [d.split(": ")[0] for d in done[-40:]]))
             stories = ready
             if len({_bare(s["title"]) for s in stories}) < len(stories):
