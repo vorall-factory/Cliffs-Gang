@@ -55,7 +55,7 @@ def ask(prompt: str, model: str = "gemini-flash-latest", temperature: float = 1.
                 reasons.append(reason)
                 errors.append(f"{m} (key {n}): {_hide(reason, all_keys)}")
             if round_no == 2 or any(r != USED_UP for r in reasons):
-                if all(r == USED_UP for r in reasons):
+                if all(r == USED_UP or r[:2] == "50" or "imed out" in r for r in reasons):
                     _spent.add(m)
                 break
             print(f"[gemini] {m}: every key is busy - waiting a minute before the next model", flush=True)
@@ -69,7 +69,7 @@ def _try(model: str, key: str, prompt: str, temperature: float) -> tuple[dict | 
     reason = ""
     for attempt in range(3):
         try:
-            r = requests.post(URL.format(model=model), params={"key": key}, timeout=300, json={
+            r = requests.post(URL.format(model=model), params={"key": key}, timeout=150, json={
                 "contents": [{"parts": [{"text": prompt}]}],
                 "generationConfig": {"responseMimeType": "application/json", "temperature": temperature,
                                      "maxOutputTokens": 32768},
@@ -78,7 +78,9 @@ def _try(model: str, key: str, prompt: str, temperature: float) -> tuple[dict | 
                 return None, str(r.status_code)
             if r.status_code in (500, 502, 503, 504):
                 reason = str(r.status_code)
-                time.sleep(20 * (attempt + 1))
+                time.sleep(15)
+                if attempt:                                    # Google is busy: the next model is good enough for silly stories
+                    return None, reason
                 continue
             r.raise_for_status()
             return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"]), ""
@@ -86,7 +88,10 @@ def _try(model: str, key: str, prompt: str, temperature: float) -> tuple[dict | 
             return None, str(e)[:160]
         except requests.exceptions.RequestException as e:   # timeout / dropped connection
             reason = str(e)[:160]
-            time.sleep(30 * (attempt + 1))
+            print(f"[gemini] {model}: no answer in time", flush=True)
+            if attempt:
+                return None, reason
+            time.sleep(10)
         except Exception as e:                             # truncated/invalid JSON: ask again; anything else: move on
             reason = str(e)[:160]
             if "JSON" not in reason and "Expecting" not in reason:
