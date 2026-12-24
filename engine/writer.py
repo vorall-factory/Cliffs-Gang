@@ -65,6 +65,8 @@ FUNNY = """WHAT MAKES IT FUNNY (this matters more than anything):
 - It gets worse in steps, each one sillier, never the same joke twice.
 - No explaining the joke, no "haha", no slang that will be old next month, no lesson, no moral, no "remember, kids".
 - Everybody misses the obvious: he is wearing a cape. The viewer knows, the town does not.
+- The running jokes (Pip saying vampire, Granny's nephew, Cliff clapping, the small bat, "I was only...") may each come ONCE in a story at most, and not in every story. This story needs its OWN jokes, made from its own crazy idea.
+- Cause and effect: each crazy thing happens BECAUSE of the one before. Never a list of random things that fall from the sky.
 THIS IS THE LEVEL WE WANT (do not reuse its jokes):
 narrator: In this town, a slime the size of a house just ate the bank. Politely.
 rosa: I am standing where the bank was. It is quieter now.
@@ -133,7 +135,7 @@ def _clean(beats) -> list[dict]:
 
 
 GUESTS = {"howard": 2, "linda": 2, "greg": 2, "doug": 2, "gus": 1}
-FAMILY = ("tank", "mayor", "pearl", "doyle", "mei", "rosa", "pip")
+FAMILY = ("tank", "mayor", "pearl", "doyle", "mei", "rosa", "pip")            # Pip not too often: his joke is always the same
 ODDLY = ("nettle", "gus", "pearl", "mei", "tank")
 
 
@@ -144,8 +146,8 @@ def cast(story: dict) -> list[str]:
     idea = str(story.get("title")) + " " + str(story.get("idea"))
     named = [n for n, p in NAMES.items() if re.search(rf"\b({p})\b", idea, re.I)] if not story.get("own") else []
     away = "oddly" in idea.lower()
-    who = (["nettle"] if away else []) + named + random.sample([f for f in (ODDLY[1:] if away else FAMILY) if f not in named], max(1, 4 - len(named) - away))
-    if len(named) < 3 and random.random() < 0.4:
+    who = (["nettle"] if away else []) + named + random.sample([f for f in (ODDLY[1:] if away else FAMILY) if f not in named and (f != "pip" or random.random() < 0.35)], max(1, 4 - len(named) - away))
+    if len(named) < 3 and random.random() < 0.25:
         who += random.choices(list(GUESTS), GUESTS.values())
     return list(dict.fromkeys(["narrator", "cliff", *who]))
 
@@ -195,7 +197,7 @@ If something in the idea cannot be shown, say it in words or use the nearest thi
 {"These titles are taken, yours says what is new in THIS one: " + ", ".join(used) if used else ""}
 TITLE: 2 to 6 words, 3 or 4 is best. One or two of the words in CAPITALS (the craziest ones). One or two emojis at the end. No character names, no "the". It must be true.
 Examples of the shape: "Teacher Has a Pet CLOUD 🌧️😂", "$1 SUPERPOWERS 🥤⚡", "HOMEWORK is Chasing Me 📝😱".
-Return JSON: {{"stories": [{{"title": "...", "idea": "the story in one sentence, for somebody who has not seen it", "star": "the ONE thing from the studio list that the story is about",
+Return JSON: {{"stories": [{{"title": "...", "idea": "the story in one sentence, for somebody who has not seen it", "star": "the ONE thing from the studio list that the story is about (if it is not on the list, the nearest one that is)",
 "star_many": true if there are lots of them, false if it is one, "beats": [
  {{"who": "narrator", "say": "one or two short sentences"}},
  {{"action": "a silent picture gag, one sentence"}} (3 to 6 of these in a story, never first, never two in a row),
@@ -225,6 +227,41 @@ def _stories(out: dict, n: int) -> list[dict]:
     if len(found) < n or any(len(s["beats"]) < 8 for s in found[:n]):
         raise RuntimeError("the stories are not complete")
     return found[:n]
+
+
+RUNNING = {"pip": r"vampire|fangs|cape|pointy|pointed|\bbat\b", "pearl": r"nephew|posture|\bgrand-", "cliff": r"clap|tomato juice|permit|i was (only|just|merely|simply)", "doyle": r"under arrest|arrest|license|illegal|permit",
+           "mayor": r"nobody panic|you're welcome", "narrator": r"very small bat|tiny bat|clap|aura"}
+
+
+def tired(beats: list[dict]) -> list[dict]:
+    """A running joke is funny once in a video. The second time it goes (Officer Doyle may arrest two things)."""
+    seen: dict = {}
+    out = []
+    for i, b in enumerate(beats):
+        for hit in re.findall(RUNNING.get(b.get("who"), r"(?!)"), str(b.get("say") or ""), re.I)[:1]:
+            key = b["who"] if b["who"] in ("pip", "pearl") else (b["who"], str(hit).lower()[:6])
+            seen[key] = seen.get(key, 0) + 1
+            if seen[key] > (2 if b["who"] == "doyle" else 1) and 0 < i < len(beats) - 1:
+                break
+        else:
+            out.append(b)
+    return out
+
+
+STAR = {"turkey": "chicken", "goose": "duck", "bird": "pigeon", "owl": "pigeon", "parrot": "pigeon", "seagull": "pigeon", "penguin": "pigeon", "cat": "dog", "cow": "dog", "goat": "dog", "sheep": "dog", "horse": "dog", "bear": "dog", "wolf": "dog",
+        "squirrel": "hamster", "rat": "hamster", "mouse": "hamster", "raccoon": "hamster", "rabbit": "hamster", "fridge": "vending", "refrigerator": "vending", "oven": "vending", "toaster": "robot", "machine": "robot", "bread": "sandwich", "toast": "sandwich",
+        "octopus": "squid", "alien": "ufo", "rock": "statue", "bubble": "gum", "soup": "cauldron", "potion": "cauldron", "dragon": "monster", "giant": "monster", "troll": "monster", "candle": "cake", "cookie": "donut", "letter": "homework", "paper": "homework",
+        "ticket": "homework", "sun": "moon", "star": "moon", "car": "bus", "truck": "bus", "potato": "egg", "tree": "cactus", "camera": "tv", "house": "elevator", "door": "elevator", "lemonade": "vending", "spaghetti": "squid", "garlic bread": "garlic"}
+
+
+def star(story: dict) -> str:
+    """The thing we see the most must be something the studio can show: the nearest one."""
+    want = str(story.get("star") or "").lower().strip()
+    if want in director.THINGS:
+        return want
+    said = " ".join([want, str(story.get("title")), str(story.get("idea"))]).lower()
+    near = [t for t in director.THINGS if re.search(rf"\b{t}(s|es)?\b", said)] or [v for k, v in STAR.items() if re.search(rf"\b{k}(s|es)?\b", said)]
+    return near[0] if near else want
 
 
 def in_this_town(story: dict) -> dict:
@@ -401,11 +438,11 @@ def write(lengths: list[int], done: list[str], story: dict, tries: int = 3) -> l
             stories = [in_this_town(s) for s in fix(think(lengths, done, story, who), lengths, who)]
             if story.get("star"):
                 stories = [s | {"star": story["star"], "star_many": story.get("many", False)} for s in stories]
-            stories = [s | {"places": story.get("places", [])} for s in stories]
+            stories = [s | {"places": story.get("places", []), "star": star(s)} for s in stories]
             ready: list[dict] = []
             for s, sec in zip(stories, lengths):
                 said = {_bare(b["say"]) for r in ready for b in r["beats"] if b.get("say")}
-                s = {**s, "beats": [b for b in only(s["beats"], who, idea) if not b.get("say") or _bare(b["say"]) not in said]}      # no joke twice
+                s = {**s, "beats": [b for b in tired(only(s["beats"], who, idea)) if not b.get("say") or _bare(b["say"]) not in said]}      # no joke twice
                 ready.append(resize(s, sec, who, idea, [r["title"] for r in ready] + [d.split(": ")[0] for d in done[-40:]]))
             stories = ready
             if len({_bare(s["title"]) for s in stories}) < len(stories):

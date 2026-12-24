@@ -137,3 +137,10 @@ def test_the_room_changes_during_a_story():
 def test_titles_do_not_sound_the_same():
     assert writer._same("LIBRARY Ate My LUNCH 🥪", "The ELEVATOR Ate My LUNCH 🌀") and writer._same("NEVER Press THIRTEEN 🛗", "NEVER Press Floor THIRTEEN 😱")
     assert not writer._same("DICTIONARY Stole My LUNCH 🥪", "Library ATE Our Teacher 📖")
+
+
+def test_running_jokes_come_once():
+    say = lambda who, text: {"who": who, "say": text}
+    beats = [say("narrator", "In this town, soup rains."), say("pip", "He is a vampire!"), say("pearl", "That is my nephew."), say("pip", "Look at his cape!"), say("pearl", "My nephew again."), say("tank", "Help!"), say("cliff", "Goodbye.")]
+    assert [b["say"] for b in writer.tired(beats)] == [beats[i]["say"] for i in (0, 1, 2, 5, 6)]
+    assert writer.star({"star": "turkey"}) == "chicken" and writer.star({"star": "slime"}) == "slime" and writer.star({"star": "x", "title": "A Whale", "idea": "a duck"}) == "duck"
