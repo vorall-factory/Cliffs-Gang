@@ -1,0 +1,33 @@
+name: Stop the last hospital videos
+# Used once: the videos that were waiting to go public stay private.
+on: {workflow_dispatch: }
+permissions: {contents: read}
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - run: pip install -q requests
+      - shell: python
+        run: |
+          import os, requests
+          t = requests.post("https://oauth2.googleapis.com/token", data={"client_id": os.environ["GOOGLE_CLIENT_ID"], "client_secret": os.environ["GOOGLE_CLIENT_SECRET"], "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"}, timeout=30)
+          t.raise_for_status()
+          h = {"Authorization": "Bearer " + t.json()["access_token"]}
+          api = "https://www.googleapis.com/youtube/v3/"
+          up = requests.get(api + "channels", params={"part": "contentDetails", "mine": "true"}, headers=h, timeout=30).json()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+          ids = [i["contentDetails"]["videoId"] for i in requests.get(api + "playlistItems", params={"part": "contentDetails", "playlistId": up, "maxResults": 50}, headers=h, timeout=30).json()["items"]]
+          ids = list(dict.fromkeys(ids + ["fvWAHzN1OEE", "XI-VoqlH_nU", "fURe8M5cBdU", "zryGzwD1DJ8"]))
+          get = lambda: requests.get(api + "videos", params={"part": "status,snippet", "id": ",".join(ids[:50])}, headers=h, timeout=30).json()["items"]
+          for v in get():
+              s = v["status"]
+              if s.get("publishAt"):
+                  keep = {k: s[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids", "containsSyntheticMedia") if k in s}
+                  r = requests.put(api + "videos", params={"part": "status"}, headers=h, json={"id": v["id"], "status": keep | {"privacyStatus": "private"}}, timeout=30)
+                  print("[stop]", r.status_code, v["snippet"]["title"])
+          for v in get():
+              print("[now]", v["status"]["privacyStatus"], v["status"].get("publishAt", "-"), v["snippet"]["title"])
