@@ -14,6 +14,7 @@ from email.mime.text import MIMEText
 import base64
 
 from google.oauth2.credentials import Credentials
+from googleapiclient.errors import HttpError
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload, MediaIoBaseUpload
 
@@ -159,6 +160,10 @@ def safe_meta(meta: dict) -> dict:
 
 
 
+class NoRoom(Exception):
+    """The channel has used up its uploads for now (YouTube counts them over 24 hours)."""
+
+
 class YouTube:
     def __init__(self, env: str):
         self._creds = _creds(env, YT_SCOPES)
@@ -185,8 +190,13 @@ class YouTube:
         req = self.svc.videos().insert(part="snippet,status", body=body, media_body=media,
                                        notifySubscribers=notify)
         resp = None
-        while resp is None:
-            _, resp = req.next_chunk(num_retries=5)
+        try:
+            while resp is None:
+                _, resp = req.next_chunk(num_retries=5)
+        except HttpError as e:
+            if "exceeded the number of videos" in str(e) or "uploadLimitExceeded" in str(e):
+                raise NoRoom("YouTube takes no more videos from this channel today") from None
+            raise
         return resp["id"]
 
     def video_at(self, when, minutes: int = 5) -> dict | None:

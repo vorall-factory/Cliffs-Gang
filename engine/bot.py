@@ -26,6 +26,7 @@ from .show import CONFIG, out, path, short_lengths
 
 NY = ZoneInfo(CONFIG["timezone"])
 AHEAD = dt.timedelta(hours=CONFIG["posting"]["hours_ahead"])
+NO_ROOM = dt.timedelta(minutes=55)                # YouTube said "no more uploads today": it is asked again after this long
 TOO_LATE = dt.timedelta(minutes=20)              # a video needs this long on YouTube before it goes public
 API = "https://api.github.com/repos/" + os.environ.get("GITHUB_REPOSITORY", "")
 
@@ -106,11 +107,28 @@ def write_stories(memory: Memory, day: str, first: int, done: list[dict]) -> Non
 
 
 def post_made(memory: Memory, day: str, place: int, at: dt.datetime, story: dict) -> None:
-    """A Short that was already made and approved: straight from Drive to YouTube."""
-    folder = memory.drive.ensure_folder(review.FOLDER, "root")
+    """A Short that is already made and only waits in Drive: straight to YouTube."""
+    folder = memory.folder if story.get("waiting") else memory.drive.ensure_folder(review.FOLDER, "root")
     file = next(f for f in memory.drive.list_files(folder) if f["name"] == story["made"])
     memory.drive.download(file["id"], out("made.mp4"))
-    upload(memory, day, place, at, story, out("made.mp4"), 0)
+    upload(memory, day, place, at, story, out("made.mp4"), story.get("lasts", 0))
+    if story.get("waiting"):
+        memory.drive.delete(file["id"])
+
+
+def keep(memory: Memory, day: str, place: int, story: dict, file: str, seconds: int) -> None:
+    """YouTube takes no more videos today. The finished Short waits in Drive, plan() uploads it when there is room again."""
+    name = f"waiting_{day}_{place:02d}.mp4"
+    memory.drive.upload_file(memory.folder, file, name, "video/mp4")
+    memory.write(f"story_{day}_{place:02d}.json", story | {"made": name, "waiting": True, "lasts": seconds})
+    memory.write("full.json", {"at": now().isoformat()})
+    print(f"[bot] YouTube takes no more videos today: \"{story['title']}\" is finished and waits in Drive")
+
+
+def full(memory: Memory) -> bool:
+    """Did YouTube say no less than an hour ago?"""
+    said = memory.read("full.json")
+    return bool(said) and now() - dt.datetime.fromisoformat(said["at"]) < NO_ROOM
 
 
 def upload(memory: Memory, day: str, place: int, at: dt.datetime, story: dict, file: str, seconds: int) -> None:
@@ -142,7 +160,7 @@ def plan() -> int:
     if not CONFIG["posting"]["active"]:
         print("[bot] posting is off in config.yaml: nothing to plan")
         return 0
-    busy, failed, begun, started = working(), [], 0, now()
+    busy, failed, begun, started, no_room = working(), [], 0, now(), full(memory)
     start = max(now() + TOO_LATE, dt.datetime.combine(CONFIG["posting"]["from"], dt.time(0), NY))
     for day, place, at, seconds in slots(start, now() + AHEAD):
         name = f"{day} {place:02d}"
@@ -165,9 +183,15 @@ def plan() -> int:
                     break
                 continue
         if (story := memory.read(f"story_{day}_{place:02d}.json")).get("made"):
-            post_made(memory, day, place, at, story)
+            if not no_room:
+                try:
+                    post_made(memory, day, place, at, story)
+                except google_io.NoRoom:
+                    no_room = True
+                    memory.write("full.json", {"at": now().isoformat()})
+                    print("[bot] YouTube takes no more videos today: the finished Shorts wait in Drive")
             continue
-        tries = memory.read("tries.json") or {}
+        tries = memory.read("attempts.json") or {}
         name = f"{day}_{place:02d}"
         if tries.get(name, 0) >= 3:                                # it failed 3 times: this one is skipped, the rest goes on
             continue
@@ -175,7 +199,7 @@ def plan() -> int:
             github("POST", "/actions/workflows/short.yml/dispatches", {"ref": "main", "inputs": {"day": day, "place": str(place)}})
             print(f"[bot] {day} {place:02d}: started, goes public {at:%a %I:%M %p}")
             begun += 1
-            memory.write("tries.json", {k: v for k, v in tries.items() if k >= code(now().date() - dt.timedelta(days=2))} | {name: tries.get(name, 0) + 1})
+            memory.write("attempts.json", {k: v for k, v in tries.items() if k >= code(now().date() - dt.timedelta(days=2))} | {name: tries.get(name, 0) + 1})
     print(f"[bot] {begun} videos started, {len(busy)} were already being made, {len(failed)} stories failed")
     return 0
 
@@ -216,7 +240,11 @@ def finish(day: str, place: int) -> int:
         review.save(file, f"New - {story['title']}.mp4")
         return 0
     at = next(a for d, p, a, _ in slots(dt.datetime.strptime(day, "%y%m%d").replace(tzinfo=NY), dt.datetime.strptime(day, "%y%m%d").replace(tzinfo=NY) + dt.timedelta(days=1)) if (d, p) == (day, place))
-    upload(Memory(), day, place, at, story, file, round(lines[-1]["end"] + 2.6))
+    memory, seconds = Memory(), round(lines[-1]["end"] + 2.6)
+    try:
+        upload(memory, day, place, at, story, file, seconds)
+    except google_io.NoRoom:
+        keep(memory, day, place, story, file, seconds)
     return 0
 
 
@@ -246,6 +274,11 @@ def watch() -> int:
     memory = Memory()
     soon = [f"{d} {p:02d}" for d, p, at, _ in slots(max(now(), dt.datetime.combine(CONFIG["posting"]["from"], dt.time(0), NY)), now() + dt.timedelta(hours=4)) if f"done_{d}_{p:02d}.json" not in memory.names]
     print(f"[watch] next 4 hours: {'all ready' if not soon else 'not ready yet: ' + ', '.join(soon)}")
+    out_now = [n for n in (f"done_{d}_{p:02d}.json" for d, p, _, _ in slots(now() - dt.timedelta(hours=14), now() - dt.timedelta(minutes=10))) if n in memory.names]
+    if out_now:
+        yt = google_io.YouTube("YT_REFRESH_TOKEN")
+        public = sum(yt.status(memory.read(n)["video"]).get("privacyStatus") == "public" for n in out_now)
+        print(f"[watch] last 14 hours: {public} of {len(out_now)} Shorts are public")
     today = memory.read("watch.json") or {}
     if soon and today.get("told") != code(now().date()):
         google_io.send_email(CONFIG["posting"]["email"], "Cliff's Gang: a Short is late",

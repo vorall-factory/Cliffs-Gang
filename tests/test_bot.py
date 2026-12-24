@@ -124,3 +124,36 @@ def test_a_short_that_is_being_made_is_not_started_again(monkeypatch):
     monkeypatch.setattr(bot, "working", lambda: ["Short 261225 1", "Short 261225 3"])
     bot.plan()
     assert STARTED == [("261225", 2)], "3 at a time"
+
+
+def test_youtube_takes_no_more_today(monkeypatch):
+    """The finished Short is kept, never drawn again, and goes up by itself when there is room."""
+    from engine import google_io
+    room, uploaded, gone = [False], [], []
+    monkeypatch.setattr(Drive, "upload_file", lambda s, f, p, n, m: FILES.update({n: "video"}), raising=False)
+    monkeypatch.setattr(Drive, "delete", lambda s, i: gone.append(FILES.pop(i)), raising=False)
+    post = YouTube.upload
+
+    def upload(self, *a, **k):
+        uploaded.append(1)
+        if not room[0]:
+            raise google_io.NoRoom("full")
+        return post(self, *a, **k)
+    bot.plan()
+    POSTED.clear()
+    monkeypatch.setattr(YouTube, "upload", upload)
+    monkeypatch.setattr(bot.review, "problems", lambda *a: [])
+    bot.fetch("261225", 5)
+    json.dump([{"end": 160.0}], open(out("261225_short_5_lines.json"), "w"))
+    bot.finish("261225", 5)
+    assert "waiting_261225_05.mp4" in FILES and "done_261225_05.json" not in FILES
+    STARTED.clear()
+    bot.plan()
+    assert len(uploaded) == 1 and ("261225", 5) not in STARTED, "YouTube is not asked again right away, the video is not drawn again"
+    room[0] = True
+    monkeypatch.setattr(bot, "now", lambda: dt.datetime(2026, 12, 24, 21, 0, tzinfo=bot.NY))
+    bot.plan()
+    done = json.loads(FILES["done_261225_05.json"])
+    assert done["seconds"] == 163 and len(POSTED) == 1 and gone == ["video"]
+    bot.plan()
+    assert len(POSTED) == 1
