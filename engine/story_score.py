@@ -186,7 +186,8 @@ def score(voice, lines, shots, cuts, seconds):
             name, later = (s, 0.0) if isinstance(s, str) else s
             if name not in SOUND:
                 raise ValueError(f"no sound called {name}")
-            put(fx, SOUND[name](), a + later, .62)
+            if name in SOUND:                                       # the writer sometimes invents a sound: then there is none
+                put(fx, SOUND[name](), a + later, .62)
 
     room = R.normal(size=int(.5 * SR)) * np.exp(-time(.5) * 9)
     room = band(room, 300, 6000)
