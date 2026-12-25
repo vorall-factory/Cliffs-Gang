@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 import requests
 import yaml
 
-from . import director, google_io, review, stories, titles, writer
+from . import director, google_io, guard, review, stories, titles, writer
 from .show import CONFIG, out, path, short_lengths
 
 NY = ZoneInfo(CONFIG["timezone"])
@@ -103,7 +103,7 @@ def write_stories(memory: Memory, day: str, first: int, done: list[dict]) -> Non
     if story.get("made"):
         found = [{"title": t, "idea": i, "made": m} for t, i, m in zip(story["titles"], story["ideas"], story["made"])]
     else:
-        found = writer.write(lengths, [d["title"] + ": " + d.get("idea", "") for d in rest], story)
+        found = [guard.new(one, CONFIG["show"]) for one in writer.write(lengths, [d["title"] + ": " + d.get("idea", "") for d in rest], story)]
     done[:] = rest
     for p, seconds, one in zip(places, lengths, found):
         memory.write(f"story_{day}_{p:02d}.json", one | {"written": WRITTEN, "day": day, "place": p, "seconds": seconds})
@@ -143,6 +143,8 @@ def upload(memory: Memory, day: str, place: int, at: dt.datetime, story: dict, f
     at = max(at, now() + TOO_LATE)                                 # late: it goes out as soon as it can
     if bad := [] if story.get("fixed") else titles.problems(story["title"]):
         raise SystemExit(f"[bot] the title breaks the rules: {bad}")
+    guard.lock(CONFIG)
+    guard.words(*guard.said(story))
     yt = google_io.YouTube("YT_REFRESH_TOKEN")
     there = None if story.get("instead") else yt.video_at(at, 4)
     if there and there["title"] != story["title"]:                  # another Short is already at that minute
@@ -231,6 +233,8 @@ def tidy(memory: Memory) -> None:
             at = next((a for d, p, a, _ in slots(now() - dt.timedelta(days=3), now() + TOO_LATE) if (d, p) == (day, place)), None)
             if at and not full(memory) and f"done_{day}_{place:02d}.json" not in memory.names and (story := memory.read(f"story_{day}_{place:02d}.json") or {}).get("waiting"):
                 post_made(memory, day, place, at, story)
+    except guard.Stop as e:                              # never posted, and the rest goes on
+        print(e)
     except google_io.NoRoom:
         memory.write("full.json", {"at": now().isoformat()})
     except Exception as e:                                          # tidying up never stops the channel
@@ -254,6 +258,7 @@ def call_long(memory: Memory) -> None:
 
 
 def plan() -> int:
+    guard.lock(CONFIG)
     memory = Memory()
     done = memory.read("told.json") or []
     if not CONFIG["posting"]["active"]:
@@ -289,6 +294,8 @@ def plan() -> int:
             if not no_room:
                 try:
                     post_made(memory, day, place, at, story)
+                except guard.Stop as e:                              # never posted, and the rest goes on
+                    print(e)
                 except google_io.NoRoom:
                     no_room = True
                     memory.write("full.json", {"at": now().isoformat()})
