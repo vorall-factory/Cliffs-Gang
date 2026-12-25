@@ -6,7 +6,7 @@ Owner: Jimmy. The bot follows this file.
 Cliff is a vampire and a good one. When monsters come to town he stops them, and nobody ever knows it was him.
 
 ## Owner rules (Dec 23, 2026)
-- Same rules as Corie's Magic: 10 Shorts a day (5 of 1:35 and 5 of 2:50) and 3 long YouTube videos a week. YouTube only. Free GitHub only.
+- Same rules as Corie's Magic: 10 Shorts a day (5 of 1:35 and 5 of 2:50) and 2 long YouTube videos a month. YouTube only. Free GitHub only.
 - **Every video starts with "In this town"**, and then the story goes on.
 - Cliff is the main character. Nobody in town knows he is a vampire, and it never comes out.
 - One day he leaves for another town. The old town has nobody to protect it, and the new town has its own crazy things.
@@ -54,7 +54,8 @@ Cliff is a vampire and a good one. When monsters come to town he stops them, and
 - The tenth Short of the day is one of his 500 ideas.
 - The thumbnail is SCARY or SILLY, whatever fits the story best (the bot decides). Scary: in the dark, the thing is awake and somebody is terrified. Silly: bright colors, somebody turned into something or a far too big thing that is very pleased. Not the main character every time (`engine/thumb.py`).
 - How to choose: danger makes them click = scary. The title is a joke, or it is the happy ending = silly. Never three dark ones of the same thing in a row. The writer also picks who is in it and the faces that tell the joke (`THUMBNAIL` in `engine/writer.py`).
-- Long videos (3 a week: Mon, Wed, Fri) are finished Shorts put together, all different stories; nothing new is drawn. 8 to 10 minutes, give or take. The title always STARTS with "In This World" or "In This Town", and has a number (#1, #2 ...), never the name of a game. The thumbnail is four slanted pictures, no words about the stories on them. (Jimmy, Dec 25, 2026)
+- Long videos (2 a month: the 1st and the 15th, since Dec 25, 2026) are finished Shorts put together, all different stories; nothing new is drawn. 8 to 10 minutes, give or take. The title always STARTS with "In This World" or "In This Town", and has a number (#1, #2 ...), never the name of a game. The thumbnail is four slanted pictures, no words about the stories on them. (Jimmy, Dec 25, 2026)
 
 ## The guardrails (Jimmy, Dec 25, 2026)
-`engine/guard.py`, the same in all six bots. The numbers are locked: 10 Shorts a day, their lengths and hours, 3 long videos of 8 to 10 minutes, the narrator. When `config.yaml` says something else, nothing is posted. Bad words, brands, links, cruelty, romance, politics are never allowed, checked when a story is written and again right before YouTube. A second look checks every new story. Never more than 30 uploads in 24 hours. A rule changes only when Jimmy says so.
+`engine/guard.py`, the same in all six bots. The numbers are locked: 10 Shorts a day, their lengths and hours, 2 long videos a month of 8 to 10 minutes, the narrator. When `config.yaml` says something else, nothing is posted. Bad words, brands, links, cruelty, romance, politics are never allowed, checked when a story is written and again right before YouTube. A second look checks every new story. Never more than 30 uploads in 24 hours. A rule changes only when Jimmy says so.
+- No tags and no hashtags on any video, only a brief description. (Jimmy, Dec 25, 2026)

@@ -18,7 +18,7 @@ def test_voices():
 
 def test_how_much_we_post():
     long, short = CONFIG["long"], CONFIG["short"]
-    assert (len(long["days"]), long["minutes"]) == (3, [8, 10])
+    assert (long["dates"], long["minutes"]) == ([1, 15], [8, 10])
     assert (short["a_day"], short["seconds"]) == (10, {95: 5, 170: 5})
     today, tomorrow = (short_lengths(datetime.date(2026, 12, d)) for d in (24, 25))
     assert today.count(95) == today.count(170) == 5 and all(a != b for a, b in zip(today, tomorrow)), "both lengths get every hour"
