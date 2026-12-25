@@ -347,8 +347,8 @@ def save_script(story: dict, day: str, place: int) -> None:
 
 
 def describe(story: dict) -> str:
-    """One or two lines, like the big channels."""
-    return f"{story.get('idea', '').strip()}\n\nSUBSCRIBE for +1000 AURA 🧛"
+    """OWNER RULE (Dec 25, 2026): a Short has only its title, no description, like the biggest channels in this style."""
+    return ""
 
 
 def finish(day: str, place: int) -> int:
