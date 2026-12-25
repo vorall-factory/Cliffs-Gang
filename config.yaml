@@ -2,7 +2,7 @@
 show: Cliff's Gang
 timezone: America/New_York
 
-long: {days: [Mon, Wed, Fri], minutes: [8, 30], fps: 24, title: "In This Town 😱 Cliff's CRAZIEST Stories"}    # 3 a week, 1920x1080. OWNER RULE (Dec 25, 2026): up to 30 minutes, never 1 hour
+long: {days: [Mon, Wed, Fri], minutes: [8, 10], fps: 24, title: "In This Town 😱 Cliff's CRAZIEST Stories"}    # 3 a week, 1920x1080. OWNER RULE (Dec 25, 2026): 8 to 10 minutes, give or take
 short: {a_day: 10, seconds: {95: 5, 170: 5}, fps: 24}    # 5 of 1:35 and 5 of 2:50 a day, vertical from the start, 1080x1920
 
 stories_a_day: 3         # each one is 3 Shorts, plus 1 small extra = 10. The stories are in stories.yaml, then ideas.txt
