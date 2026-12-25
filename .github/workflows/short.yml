@@ -51,7 +51,7 @@ jobs:
   draw:
     needs: voices
     runs-on: ubuntu-latest
-    timeout-minutes: 125
+    timeout-minutes: 210
     strategy:
       matrix: {piece: [1, 2, 3, 4]}
     steps:
@@ -67,7 +67,7 @@ jobs:
       - name: Draw this machine's piece
         run: |
           for i in 1 2; do         # a piece that crashes is drawn once more
-            time timeout 60m python -m engine.story $TAG --piece ${{ matrix.piece }} --of $PIECES && exit 0
+            time timeout 100m python -m engine.story $TAG --piece ${{ matrix.piece }} --of $PIECES && exit 0
           done
           exit 1
       - uses: actions/upload-artifact@v4

@@ -11,6 +11,7 @@ FILES, STARTED, POSTED, MAIL = {}, [], [], []
 
 
 class Drive:
+    def delete(self, i): FILES.pop(i)
     def ensure_folder(self, name, parent): return name
     def list_files(self, f): return [{"name": n, "id": n} for n in ([f"Story 1 - Short {i}.mp4" for i in (1, 2, 3)] if "to watch" in f else FILES)]
     def download(self, i, p): open(p, "w").close()
@@ -230,3 +231,13 @@ def test_the_first_day_can_begin_in_the_afternoon(pretend, monkeypatch):
 def test_nobody_says_the_same_line_twice():
     beats = [{"who": "narrator", "say": "A slime!"}, {"who": "narrator", "say": "It ate the bus."}, {"who": "narrator", "say": "A slime."}, {"action": "It burps."}]
     assert len(writer._once(beats)) == 3
+
+
+def test_drive_stays_small_and_nothing_is_forgotten():
+    FILES["thumb_261201_01.jpg"] = FILES["thumb_261225_01.jpg"] = FILES["waiting_261224_09.mp4"] = '"file"'
+    FILES["story_261224_09.json"] = json.dumps({"title": "Late One 😱", "idea": "x", "made": "waiting_261224_09.mp4", "waiting": True, "lasts": 95, "fixed": True})
+    bot.tidy(bot.Memory())
+    assert "thumb_261201_01.jpg" not in FILES and "thumb_261225_01.jpg" in FILES
+    assert [p["title"] for p in POSTED] == ["Late One 😱"] and "waiting_261224_09.mp4" not in FILES and "done_261224_09.json" in FILES
+    bot.tidy(bot.Memory())
+    assert len(POSTED) == 1
